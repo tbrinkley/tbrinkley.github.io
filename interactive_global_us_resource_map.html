@@ -202,8 +202,8 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-fadeIn">
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <div>
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900">How to Host &amp; Embed This Map in WordPress</h2>
-                    <p class="text-xs text-slate-600">Using GitHub Pages (recommended) vs. Google Sites &amp; Google Drive</p>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">How to Embed on Hosted WordPress.com &amp; WordPress.org</h2>
+                    <p class="text-xs text-slate-600">Solutions for every WordPress.com plan (Free, Personal, Premium, and Business)</p>
                 </div>
                 <button id="closeWpModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition" aria-label="Close modal">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -213,62 +213,59 @@
             </div>
 
             <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto custom-scroll text-xs sm:text-sm text-slate-700">
-                <!-- Hosting Compatibility Overview -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
-                        <p class="font-bold text-xs flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                            GitHub Pages: YES
-                        </p>
-                        <p class="text-[11px] mt-1 leading-relaxed">Free HTTPS hosting with zero iframe restrictions. Works cleanly inside WordPress.</p>
+                <!-- Option A: Works on ALL WordPress.com Plans via Google My Maps -->
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-2.5">
+                    <div class="flex items-start justify-between gap-3 flex-wrap">
+                        <div>
+                            <p class="font-bold text-xs sm:text-sm">Option 1 (All WordPress.com Plans — Free, Personal &amp; Premium): Google My Maps</p>
+                            <p class="text-xs mt-0.5 text-emerald-900 leading-relaxed">
+                                Hosted WordPress.com strips custom <code class="font-mono">&lt;iframe&gt;</code> URLs on non-plugin plans, <strong>except</strong> trusted partners like <strong>Google My Maps</strong>, which WordPress.com automatically converts into an approved <code class="font-mono">[googlemaps]</code> shortcode.
+                            </p>
+                        </div>
+                        <button id="downloadMyMapsCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 transition shadow-xs shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"></path>
+                            </svg>
+                            Download Google My Maps CSV (68 Pins)
+                        </button>
                     </div>
-                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
-                        <p class="font-bold text-xs flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
-                            Google Sites: NO
-                        </p>
-                        <p class="text-[11px] mt-1 leading-relaxed">Blocks external iframes (<code class="font-mono">SAMEORIGIN</code>), so WordPress will show "refused to connect."</p>
-                    </div>
-                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
-                        <p class="font-bold text-xs flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
-                            Google Drive: NO
-                        </p>
-                        <p class="text-[11px] mt-1 leading-relaxed">Shows a raw code preview instead of rendering an interactive webpage.</p>
-                    </div>
-                </div>
-
-                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
-                    <p class="font-semibold mb-1.5">Step-by-Step: Host Free on GitHub Pages &amp; Embed in WordPress</p>
-                    <ol class="list-decimal list-inside space-y-1 text-xs leading-relaxed">
-                        <li>Sign in to <strong>github.com</strong>, click <strong>New repository</strong>, name it <code class="px-1 py-0.5 bg-white rounded border border-amber-200 font-mono">global-resource-map</code>, set it to <strong>Public</strong>, and click <strong>Create repository</strong>.</li>
-                        <li>Click <strong>uploading an existing file</strong>, upload this file saved as <code class="px-1 py-0.5 bg-white rounded border border-amber-200 font-mono">index.html</code>, and click <strong>Commit changes</strong>.</li>
-                        <li>Open <strong>Settings &rarr; Pages</strong>, set Branch to <strong>main</strong> (<code class="font-mono">/root</code>), and click <strong>Save</strong>. After ~60 seconds your map will be live at <code class="font-mono">https://YOUR-USERNAME.github.io/global-resource-map/</code>.</li>
-                        <li>In WordPress, insert a <strong>Custom HTML</strong> block and paste the iframe snippet below (<code class="font-mono">?embed=true</code> hides this setup button for your readers):</li>
+                    <ol class="list-decimal list-inside space-y-1 text-xs text-emerald-950 leading-relaxed pt-1">
+                        <li>Click <strong>Download Google My Maps CSV</strong> above.</li>
+                        <li>Open <strong>google.com/mymaps</strong> &rarr; <strong>Create a new map</strong> &rarr; click <strong>Import</strong> and upload the CSV file (choose <code class="font-mono">Latitude</code> &amp; <code class="font-mono">Longitude</code> for position, and <code class="font-mono">Location</code> for marker title).</li>
+                        <li>Click <strong>Share</strong> &rarr; turn on <strong>Anyone with this link can view</strong> &rarr; click the <strong>&#8942;</strong> menu next to the map title &rarr; <strong>Embed on my site</strong>.</li>
+                        <li>Paste that Google My Maps <code class="font-mono">&lt;iframe&gt;</code> into a WordPress.com <strong>Custom HTML</strong> block and click <strong>Save</strong>.</li>
                     </ol>
                 </div>
 
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">WordPress Custom HTML Block Code</span>
-                        <button id="copyIframeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition">
-                            Copy Iframe Snippet
-                        </button>
-                    </div>
-                    <pre id="iframeCodeBlock" class="p-3.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto leading-relaxed">&lt;iframe 
-  src="https://YOUR-USERNAME.github.io/global-resource-map/?embed=true" 
+                <!-- Option B: Business / Plugin-Enabled WordPress.com Plans -->
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+                    <p class="font-bold text-xs sm:text-sm">Option 2 (WordPress.com Business / Commerce or Self-Hosted): Direct GitHub Pages Iframe</p>
+                    <p class="text-xs leading-relaxed">
+                        On WordPress.com Business/Commerce plans, custom <code class="font-mono">&lt;iframe&gt;</code> tags are still stripped until <strong>Hosting Features</strong> are activated (install any plugin once or enable Hosting Configuration in Settings). Then paste this into a <strong>Custom HTML</strong> block:
+                    </p>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-900">Your Configured Iframe Code</span>
+                            <button id="copyIframeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition">
+                                Copy Iframe Snippet
+                            </button>
+                        </div>
+                        <pre id="iframeCodeBlock" class="p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto leading-relaxed">&lt;iframe 
+  src="https://tbrinkley.github.io/interactive_global_us_resource_map.html?embed=true" 
   width="100%" 
   height="760" 
   style="border:0; border-radius:16px; overflow:hidden;" 
   loading="lazy" 
   title="Interactive Global Resource Map on Digital Distraction"&gt;
 &lt;/iframe&gt;</pre>
+                    </div>
                 </div>
 
+                <!-- Option C: Clickable Map Image Card (Works Everywhere) -->
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <p class="font-semibold text-slate-900 mb-1">No External Hosting Needed? Use WPCode Inside Self-Hosted WordPress</p>
+                    <p class="font-semibold text-slate-900 mb-1">Option 3 (Zero-Iframe Launch Card — Works on Every Plan)</p>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        On self-hosted WordPress.org, you can also upload <code class="font-mono">global-resource-map.html</code> straight to your server folder or paste the code into a <strong>WPCode</strong> HTML snippet shortcode. (Note: Free WordPress.com plans strip <code class="font-mono">&lt;iframe&gt;</code> tags unless on a Business/plugin-enabled plan.)
+                        Place your static world map image in your WordPress.com post and add a WordPress <strong>Buttons</strong> block linking to <code class="font-mono">https://tbrinkley.github.io/interactive_global_us_resource_map.html?embed=true</code> (set to open in a new tab) so readers can explore the full-screen interactive map.
                     </p>
                 </div>
             </div>
@@ -2222,6 +2219,68 @@
                 const snippet = document.getElementById("iframeCodeBlock").textContent;
                 copyTextToClipboard(snippet, "WordPress iframe snippet copied!");
             });
+
+            // Export CSV formatted for Google My Maps (works on all WordPress.com plans)
+            const myMapsBtn = document.getElementById("downloadMyMapsCsvBtn");
+            if (myMapsBtn) {
+                myMapsBtn.addEventListener("click", exportGoogleMyMapsCsv);
+            }
+        }
+
+        /**
+         * Generate and download a UTF-8 CSV of all 68 pins with coordinates, APA citations, and clickable URLs
+         * ready for 1-click import into Google My Maps (which embeds natively on all WordPress.com plans).
+         */
+        function exportGoogleMyMapsCsv() {
+            const headers = [
+                "Location",
+                "Region",
+                "Latitude",
+                "Longitude",
+                "Source_Count",
+                "APA_Resources_And_Links"
+            ];
+
+            const escapeCsvField = (val) => {
+                const str = String(val ?? "");
+                if (str.includes('"') || str.includes(",") || str.includes("\n")) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            };
+
+            const rows = LOCATION_PINS.map(pin => {
+                const lon = pin.coords[0];
+                const lat = pin.coords[1];
+                const formattedSources = pin.resources.map((r, i) => {
+                    const urlPart = r.url ? ` — ${r.url}` : "";
+                    return `[${i + 1}] (${r.format}) ${r.citation}${urlPart}`;
+                }).join("\n\n");
+
+                return [
+                    pin.name,
+                    pin.subRegion,
+                    lat,
+                    lon,
+                    pin.resources.length,
+                    formattedSources
+                ].map(escapeCsvField).join(",");
+            });
+
+            // Prepend UTF-8 BOM so international scripts (Spanish, Japanese, Chinese, Hebrew, Hindi, etc.) import cleanly
+            const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.setAttribute("download", "global_spiritual_resources_map.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast("Google My Maps CSV downloaded!");
         }
 
         /**
