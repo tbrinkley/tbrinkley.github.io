@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -86,6 +87,12 @@
                         </svg>
                         Embed in WordPress
                     </button>
+                    <button id="downloadTopCsvBtn" type="button" title="Download all locations and APA 7 resources as a CSV file" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-700 text-white hover:bg-emerald-800 active:scale-[0.99] transition shadow-sm">
+                        <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"></path>
+                        </svg>
+                        Download CSV
+                    </button>
                 </div>
             </header>
 
@@ -103,30 +110,43 @@
                     <button type="button" data-region="oceania" class="region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0">Oceania</button>
                 </div>
 
-                <!-- Search Input -->
-                <div class="relative w-full lg:w-64 shrink-0">
-                    <input
-                        id="locationSearch"
-                        type="text"
-                        placeholder="Search country, state, or author..."
-                        class="w-full pl-8 pr-8 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                    />
-                    <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"></path>
-                    </svg>
-                    <button id="clearSearchBtn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-md" aria-label="Clear search">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                <!-- Search Input & All Locations Pop-up Trigger -->
+                <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
+                    <div class="relative flex-1 lg:w-64">
+                        <input
+                            id="locationSearch"
+                            type="text"
+                            autocomplete="off"
+                            placeholder="Search country, state, or author..."
+                            class="w-full pl-8 pr-8 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                        />
+                        <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"></path>
                         </svg>
+                        <button id="clearSearchBtn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-md" aria-label="Clear search">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+
+                        <!-- Floating Search Results Dropdown -->
+                        <div id="searchDropdown" class="hidden absolute left-0 right-0 mt-1.5 z-40 bg-white rounded-xl shadow-xl border border-slate-200 max-h-64 overflow-y-auto custom-scroll p-1.5 space-y-1">
+                            <!-- Populated dynamically when searching -->
+                        </div>
+                    </div>
+
+                    <button id="openDirectoryModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 hover:bg-slate-100 border border-slate-300 transition shrink-0 shadow-2xs">
+                        <svg class="w-3.5 h-3.5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                        <span>All (<span id="directoryCount">0</span>)</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Main Interactive Split Layout: Map Canvas + Resource Drawer -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[540px] lg:h-[620px]">
-
-                <!-- Left/Top: Interactive Vector World & US State Map -->
-                <div id="mapContainer" class="lg:col-span-8 relative ocean-bg overflow-hidden min-h-[380px] sm:min-h-[460px] lg:min-h-full select-none border-b lg:border-b-0 lg:border-r border-slate-200">
+            <!-- Full-Width Interactive Vector World & US State Map -->
+            <div class="w-full">
+                <div id="mapContainer" class="relative w-full ocean-bg overflow-hidden h-[460px] sm:h-[560px] lg:h-[640px] select-none">
                     <!-- Loading Overlay -->
                     <div id="mapLoader" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-sky-50/80 backdrop-blur-xs">
                         <div class="w-9 h-9 border-4 border-red-600 border-t-transparent rounded-full animate-spin mb-2.5"></div>
@@ -154,37 +174,55 @@
                     <div class="absolute bottom-3.5 left-3.5 z-20 bg-white/90 backdrop-blur-xs px-3 py-2 rounded-xl shadow-sm border border-slate-200 text-[11px] text-slate-700 flex items-center gap-3">
                         <span class="inline-flex items-center gap-1.5 font-medium">
                             <span class="w-3 h-3 rounded-full bg-red-600 inline-block border border-white shadow-xs"></span>
-                            Clickable Location Pin
+                            Click any pin to open resources
                         </span>
                         <span class="hidden sm:inline text-slate-400">|</span>
                         <span class="hidden sm:inline text-slate-500">Scroll or pinch to zoom &bull; Drag to pan</span>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
 
-                <!-- Right/Bottom: Selected Location Details & Directory -->
-                <aside class="lg:col-span-4 bg-white flex flex-col h-[480px] lg:h-full overflow-hidden">
-                    <!-- Panel Mode Tabs -->
-                    <div class="px-4 pt-3 pb-2 border-b border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2 shrink-0">
-                        <div class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-full">
-                            <button id="tabDetailsBtn" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition">
-                                Selected Pin
-                            </button>
-                            <button id="tabDirectoryBtn" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
-                                All Locations (<span id="directoryCount">0</span>)
-                            </button>
-                        </div>
+    <!-- Pop-Up Modal for Selected Pin Details & All-Locations Directory -->
+    <div id="pinModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[86vh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 bg-gradient-to-br from-red-600 to-red-700 text-white flex items-start justify-between gap-3 shrink-0">
+                <div class="min-w-0">
+                    <p id="pinModalSub" class="text-[11px] uppercase tracking-wider font-semibold text-red-100">Location Resources</p>
+                    <div class="flex items-center gap-2.5 flex-wrap mt-0.5">
+                        <h2 id="pinModalTitle" class="text-lg sm:text-xl font-bold leading-tight">Selected Location</h2>
+                        <span id="pinModalBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20 backdrop-blur-xs">
+                            0 Sources
+                        </span>
                     </div>
+                </div>
+                <button id="closePinModalBtn" type="button" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0" aria-label="Close resource modal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
 
-                    <!-- View 1: Selected Pin Resource Cards -->
-                    <div id="detailsPanel" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3">
-                        <!-- Populated dynamically via JavaScript -->
-                    </div>
+            <!-- Modal Body View 1: Selected Pin Resource Cards & Hyperlinks -->
+            <div id="detailsPanel" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3 bg-slate-50/70">
+                <!-- Populated dynamically via JavaScript -->
+            </div>
 
-                    <!-- View 2: Searchable Directory of All Pins -->
-                    <div id="directoryPanel" class="hidden flex-1 overflow-y-auto custom-scroll p-3 space-y-1.5">
-                        <!-- Populated dynamically via JavaScript -->
-                    </div>
-                </aside>
+            <!-- Modal Body View 2: All Locations Directory -->
+            <div id="directoryPanel" class="hidden flex-1 overflow-y-auto custom-scroll p-4 grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50/70">
+                <!-- Populated dynamically via JavaScript -->
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-4 py-3 sm:px-5 border-t border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+                <button id="toggleModalDirectoryBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 transition">
+                    Browse All Locations
+                </button>
+                <button id="footerClosePinModalBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+                    Close
+                </button>
             </div>
         </div>
     </div>
@@ -535,14 +573,14 @@
                     {
                         type: "Spiritual Leader",
                         format: "Substack Essay",
-                        citation: "Chironna, M. (2026, August 11). The deformation of attention [Newsletter post]. Deep Wells. Substack.",
-                        url: "https://markchironna.substack.com/p/the-deformation-of-attention"
+                        citation: "Chironna, M. (2026a). The end of an anomaly [Newsletter post]. Deep Wells. Substack.",
+                        url: "https://markchironna.substack.com/p/the-end-of-an-anomaly-ef9"
                     },
                     {
                         type: "Spiritual Leader",
-                        format: "Substack",
-                        citation: "Chironna, M. (n.d.). Deep Wells [Newsletter]. Substack.",
-                        url: "https://markchironna.substack.com/"
+                        format: "Substack Essay",
+                        citation: "Chironna, M. (2026b, August 11). The deformation of attention: Part I: How a people loses the capacity to see [Newsletter post]. Deep Wells. Substack.",
+                        url: "https://markchironna.substack.com/p/the-deformation-of-attention"
                     },
                     {
                         type: "Family Ministry",
@@ -1628,11 +1666,13 @@
         };
 
         // Application State
-        let activePinId = "us-tx"; // Default highlighted pin on load
+        let activePinId = null; // Toggled when user clicks a pin
+        let isPinModalOpen = false;
+        let currentModalView = "details"; // "details" | "directory"
         let currentZoomTransform = d3.zoomIdentity;
         let svg, mapGroup, pinsGroup, projection, zoomBehavior;
-        let mapWidth = 850;
-        let mapHeight = 560;
+        let mapWidth = 1040;
+        let mapHeight = 600;
 
         /**
          * Determine a tailored action label based on resource format
@@ -1648,11 +1688,16 @@
         }
 
         /**
-         * Render the right-hand detail panel for the currently selected pin
+         * Render the pop-up modal content for the currently selected pin
          */
         function renderDetailsPanel(pin) {
             const panel = document.getElementById("detailsPanel");
             if (!pin) return;
+
+            document.getElementById("pinModalSub").textContent = pin.subRegion;
+            document.getElementById("pinModalTitle").textContent = pin.name;
+            document.getElementById("pinModalBadge").textContent =
+                `${pin.resources.length} ${pin.resources.length === 1 ? "Source" : "Sources"}`;
 
             const cardsHtml = pin.resources.map((res, idx) => {
                 const safeCit = escapeHtml(res.citation);
@@ -1678,7 +1723,7 @@
                     : `<span class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-500">Print Edition</span>`;
 
                 return `
-                    <article class="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-red-300 transition">
+                    <article class="p-4 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-red-300 transition">
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
                                 ${escapeHtml(res.type)}
@@ -1687,8 +1732,8 @@
                                 ${escapeHtml(res.format)}
                             </span>
                         </div>
-                        <p class="text-xs sm:text-[13px] text-slate-800 leading-relaxed select-text">
-                            ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="hover:text-red-700 transition">${safeCit}</a>` : safeCit}
+                        <p class="text-xs sm:text-sm text-slate-800 leading-relaxed select-text">
+                            ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="hover:text-red-700 underline decoration-slate-300 hover:decoration-red-600 transition">${safeCit}</a>` : safeCit}
                         </p>
                         ${noteHtml}
                         ${directUrlRow}
@@ -1705,22 +1750,7 @@
                 `;
             }).join("");
 
-            panel.innerHTML = `
-                <div class="p-3.5 rounded-xl bg-gradient-to-br from-red-600 to-red-700 text-white shadow-sm">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <p class="text-[11px] uppercase tracking-wider font-semibold text-red-100">${escapeHtml(pin.subRegion)}</p>
-                            <h2 class="text-lg font-bold leading-tight mt-0.5">${escapeHtml(pin.name)}</h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-xs shrink-0">
-                            ${pin.resources.length} ${pin.resources.length === 1 ? "Source" : "Sources"}
-                        </span>
-                    </div>
-                </div>
-                <div class="space-y-2.5">
-                    ${cardsHtml}
-                </div>
-            `;
+            panel.innerHTML = `<div class="space-y-3">${cardsHtml}</div>`;
 
             // Attach copy listeners
             panel.querySelectorAll(".copy-cit-btn").forEach(btn => {
@@ -1738,10 +1768,11 @@
         }
 
         /**
-         * Render searchable directory list of all locations
+         * Render searchable directory list inside modal & search dropdown
          */
         function renderDirectoryList(filterQuery = "") {
             const listEl = document.getElementById("directoryPanel");
+            const dropdownEl = document.getElementById("searchDropdown");
             const q = filterQuery.trim().toLowerCase();
 
             const filtered = LOCATION_PINS.filter(loc => {
@@ -1751,24 +1782,26 @@
                 return matchLoc || matchAuthor;
             }).sort((a, b) => a.name.localeCompare(b.name));
 
-            document.getElementById("directoryCount").textContent = filtered.length;
+            document.getElementById("directoryCount").textContent = LOCATION_PINS.length;
 
             if (filtered.length === 0) {
-                listEl.innerHTML = `
-                    <div class="text-center py-10 px-4 text-slate-500 text-xs">
+                const emptyHtml = `
+                    <div class="col-span-full text-center py-8 px-4 text-slate-500 text-xs">
                         No countries, states, or authors matched "<strong>${escapeHtml(filterQuery)}</strong>".
                     </div>
                 `;
+                listEl.innerHTML = emptyHtml;
+                if (dropdownEl) dropdownEl.innerHTML = emptyHtml;
                 return;
             }
 
-            listEl.innerHTML = filtered.map(loc => {
+            const itemsHtml = filtered.map(loc => {
                 const isSelected = loc.id === activePinId;
                 return `
                     <button type="button" data-loc-id="${loc.id}" class="dir-item-btn w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
                         isSelected
                             ? "bg-red-50 border-red-300 text-red-950"
-                            : "bg-white border-slate-200/80 hover:bg-slate-50 text-slate-800"
+                            : "bg-white border-slate-200/80 hover:bg-red-50/50 hover:border-red-200 text-slate-800"
                     }">
                         <div class="min-w-0">
                             <div class="text-xs sm:text-sm font-semibold truncate">${escapeHtml(loc.name)}</div>
@@ -1783,48 +1816,87 @@
                 `;
             }).join("");
 
+            listEl.innerHTML = itemsHtml;
             listEl.querySelectorAll(".dir-item-btn").forEach(btn => {
                 btn.addEventListener("click", () => {
                     const id = btn.getAttribute("data-loc-id");
-                    selectLocationById(id, true);
+                    selectLocationById(id, true, false);
                 });
             });
-        }
 
-        /**
-         * Switch between "Selected Pin" and "All Locations" sidebar tabs
-         */
-        function switchSidebarTab(mode) {
-            const tabDetailsBtn = document.getElementById("tabDetailsBtn");
-            const tabDirectoryBtn = document.getElementById("tabDirectoryBtn");
-            const detailsPanel = document.getElementById("detailsPanel");
-            const directoryPanel = document.getElementById("directoryPanel");
-
-            if (mode === "details") {
-                detailsPanel.classList.remove("hidden");
-                directoryPanel.classList.add("hidden");
-                tabDetailsBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition";
-                tabDirectoryBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
-            } else {
-                detailsPanel.classList.add("hidden");
-                directoryPanel.classList.remove("hidden");
-                tabDirectoryBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition";
-                tabDetailsBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
+            if (dropdownEl) {
+                dropdownEl.innerHTML = itemsHtml;
+                dropdownEl.querySelectorAll(".dir-item-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const id = btn.getAttribute("data-loc-id");
+                        dropdownEl.classList.add("hidden");
+                        selectLocationById(id, true, false);
+                    });
+                });
             }
         }
 
         /**
-         * Select a pin by ID, update UI, and optionally pan/zoom smoothly toward the pin
+         * Open the pop-up modal in either "details" or "directory" mode
          */
-        function selectLocationById(id, shouldFlyTo = false) {
+        function openPinModal(mode = "details") {
+            const modal = document.getElementById("pinModal");
+            const detailsPanel = document.getElementById("detailsPanel");
+            const directoryPanel = document.getElementById("directoryPanel");
+            const toggleBtn = document.getElementById("toggleModalDirectoryBtn");
+
+            currentModalView = mode;
+            isPinModalOpen = true;
+
+            if (mode === "directory") {
+                detailsPanel.classList.add("hidden");
+                directoryPanel.classList.remove("hidden");
+                document.getElementById("pinModalSub").textContent = "Global & U.S. Index";
+                document.getElementById("pinModalTitle").textContent = "All Locations Directory";
+                document.getElementById("pinModalBadge").textContent = `${LOCATION_PINS.length} Pins`;
+                toggleBtn.textContent = activePinId ? "Back to Selected Pin" : "Click any location above";
+                toggleBtn.disabled = !activePinId;
+                toggleBtn.classList.toggle("opacity-50", !activePinId);
+            } else {
+                directoryPanel.classList.add("hidden");
+                detailsPanel.classList.remove("hidden");
+                toggleBtn.textContent = "Browse All Locations";
+                toggleBtn.disabled = false;
+                toggleBtn.classList.remove("opacity-50");
+            }
+
+            modal.classList.remove("hidden");
+        }
+
+        /**
+         * Close the pop-up resource modal
+         */
+        function closePinModal() {
+            const modal = document.getElementById("pinModal");
+            modal.classList.add("hidden");
+            isPinModalOpen = false;
+            activePinId = null;
+            updatePinVisualState();
+        }
+
+        /**
+         * Toggle or open the pop-up modal for a pin by ID, and optionally fly toward the pin
+         */
+        function selectLocationById(id, shouldFlyTo = false, allowToggleClose = true) {
+            // Toggle closed if clicking the exact same pin while its details modal is already open
+            if (allowToggleClose && isPinModalOpen && currentModalView === "details" && activePinId === id) {
+                closePinModal();
+                return;
+            }
+
             const target = LOCATION_PINS.find(p => p.id === id);
             if (!target) return;
 
             activePinId = id;
             renderDetailsPanel(target);
             renderDirectoryList(document.getElementById("locationSearch").value);
-            switchSidebarTab("details");
             updatePinVisualState();
+            openPinModal("details");
 
             if (shouldFlyTo && svg && projection && zoomBehavior) {
                 const [x, y] = projection(target.coords);
@@ -2094,12 +2166,12 @@
                 .on("click", function (event, d) {
                     event.stopPropagation();
                     tooltip.classList.add("hidden");
-                    selectLocationById(d.id, false);
+                    selectLocationById(d.id, false, true);
                 })
                 .on("keydown", function (event, d) {
                     if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        selectLocationById(d.id, true);
+                        selectLocationById(d.id, true, true);
                     }
                 });
 
@@ -2140,40 +2212,77 @@
             document.getElementById("statsBadge").textContent =
                 `${totalCountries} Countries • ${usCount} U.S. Locations • ${totalSources} Sources`;
 
-            // Sidebar tab buttons
-            document.getElementById("tabDetailsBtn").addEventListener("click", () => switchSidebarTab("details"));
-            document.getElementById("tabDirectoryBtn").addEventListener("click", () => switchSidebarTab("directory"));
+            // Pop-up Resource Modal controls
+            const pinModal = document.getElementById("pinModal");
+            document.getElementById("closePinModalBtn").addEventListener("click", closePinModal);
+            document.getElementById("footerClosePinModalBtn").addEventListener("click", closePinModal);
+            pinModal.addEventListener("click", (e) => {
+                if (e.target === pinModal) closePinModal();
+            });
+
+            document.getElementById("openDirectoryModalBtn").addEventListener("click", () => {
+                renderDirectoryList(document.getElementById("locationSearch").value);
+                openPinModal("directory");
+            });
+
+            document.getElementById("toggleModalDirectoryBtn").addEventListener("click", () => {
+                if (currentModalView === "details") {
+                    openPinModal("directory");
+                } else if (activePinId) {
+                    const currentPin = LOCATION_PINS.find(p => p.id === activePinId);
+                    if (currentPin) renderDetailsPanel(currentPin);
+                    openPinModal("details");
+                }
+            });
 
             // Region quick-zoom buttons
             document.querySelectorAll(".region-btn").forEach(btn => {
                 btn.addEventListener("click", () => {
-                    const region = btn.getAttribute("data-region");
-                    zoomToRegion(region);
+                    const regionKey = btn.getAttribute("data-region");
+                    zoomToRegion(regionKey);
                 });
             });
 
-            // Map zoom buttons
-            document.getElementById("zoomInBtn").addEventListener("click", () => {
-                if (svg && zoomBehavior) svg.transition().duration(300).call(zoomBehavior.scaleBy, 1.45);
-            });
-            document.getElementById("zoomOutBtn").addEventListener("click", () => {
-                if (svg && zoomBehavior) svg.transition().duration(300).call(zoomBehavior.scaleBy, 1 / 1.45);
-            });
-            document.getElementById("resetMapBtn").addEventListener("click", () => {
-                zoomToRegion("world");
-            });
+            // Map zoom-in, zoom-out, and reset buttons
+            const zoomInBtn = document.getElementById("zoomInBtn");
+            if (zoomInBtn) {
+                zoomInBtn.addEventListener("click", () => {
+                    if (svg && zoomBehavior) {
+                        svg.transition().duration(300).call(zoomBehavior.scaleBy, 1.45);
+                    }
+                });
+            }
 
-            // Search input filtering
+            const zoomOutBtn = document.getElementById("zoomOutBtn");
+            if (zoomOutBtn) {
+                zoomOutBtn.addEventListener("click", () => {
+                    if (svg && zoomBehavior) {
+                        svg.transition().duration(300).call(zoomBehavior.scaleBy, 1 / 1.45);
+                    }
+                });
+            }
+
+            const resetMapBtn = document.getElementById("resetMapBtn");
+            if (resetMapBtn) {
+                resetMapBtn.addEventListener("click", () => {
+                    setActiveRegionButton("world");
+                    if (svg && zoomBehavior) {
+                        svg.transition().duration(500).call(zoomBehavior.transform, d3.zoomIdentity);
+                    }
+                });
+            }
+
+            // Search input filtering & dropdown
             const searchInput = document.getElementById("locationSearch");
             const clearBtn = document.getElementById("clearSearchBtn");
+            const searchDropdown = document.getElementById("searchDropdown");
 
             searchInput.addEventListener("input", () => {
                 const val = searchInput.value;
                 clearBtn.classList.toggle("hidden", !val);
                 renderDirectoryList(val);
-                if (val.trim().length > 0) {
-                    switchSidebarTab("directory");
-                }
+                searchDropdown.classList.toggle("hidden", val.trim().length === 0);
+
                 // Highlight matching pins on map while dimming non-matches
                 if (pinsGroup) {
                     const q = val.trim().toLowerCase();
@@ -2187,9 +2296,22 @@
                 }
             });
 
+            searchInput.addEventListener("focus", () => {
+                if (searchInput.value.trim().length > 0) {
+                    searchDropdown.classList.remove("hidden");
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+                    searchDropdown.classList.add("hidden");
+                }
+            });
+
             clearBtn.addEventListener("click", () => {
                 searchInput.value = "";
                 clearBtn.classList.add("hidden");
+                searchDropdown.classList.add("hidden");
                 renderDirectoryList("");
                 if (pinsGroup) {
                     pinsGroup.selectAll(".map-pin-group").style("opacity", 1);
@@ -2209,8 +2331,12 @@
                 if (e.target === wpModal) wpModal.classList.add("hidden");
             });
             document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape" && !wpModal.classList.contains("hidden")) {
-                    wpModal.classList.add("hidden");
+                if (e.key === "Escape") {
+                    if (!wpModal.classList.contains("hidden")) {
+                        wpModal.classList.add("hidden");
+                    } else if (isPinModalOpen) {
+                        closePinModal();
+                    }
                 }
             });
 
@@ -2225,11 +2351,16 @@
             if (myMapsBtn) {
                 myMapsBtn.addEventListener("click", exportGoogleMyMapsCsv);
             }
+
+            // Top-bar CSV export button for downloading all locations & resources
+            const topCsvBtn = document.getElementById("downloadTopCsvBtn");
+            if (topCsvBtn) {
+                topCsvBtn.addEventListener("click", exportGoogleMyMapsCsv);
+            }
         }
 
         /**
-         * Generate and download a UTF-8 CSV of all 68 pins with coordinates, APA citations, and clickable URLs
-         * ready for 1-click import into Google My Maps (which embeds natively on all WordPress.com plans).
+         * Generate and download a UTF-8 CSV of all pins with coordinates, APA citations, and clickable URLs
          */
         function exportGoogleMyMapsCsv() {
             const headers = [
@@ -2288,8 +2419,6 @@
          */
         window.onload = function () {
             bindUiEvents();
-            const initialPin = LOCATION_PINS.find(p => p.id === activePinId) || LOCATION_PINS[0];
-            renderDetailsPanel(initialPin);
             renderDirectoryList("");
             initMap();
         };
