@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global & U.S. Perspectives on Digital Distraction & Spiritual Focus</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load D3.js and TopoJSON for interactive vector cartography -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://unpkg.com/topojson-client@3"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Editorial ocean background matching the cartographic style */
+        .ocean-bg {
+            background: radial-gradient(circle at 50% 45%, #d8ecf8 0%, #bcdaf0 65%, #a9cde8 100%);
+        }
+        /* Smooth pin hover transitions */
+        .map-pin-group {
+            cursor: pointer;
+        }
+        .map-pin-shape {
+            transition: fill 0.18s ease, filter 0.18s ease;
+            filter: drop-shadow(0px 2px 3px rgba(15, 23, 42, 0.35));
+        }
+        .map-pin-group:hover .map-pin-shape,
+        .map-pin-group.active-pin .map-pin-shape {
+            fill: #b91c1c;
+            filter: drop-shadow(0px 4px 6px rgba(185, 28, 28, 0.55));
+        }
+        /* Static highlight ring locked to pin coordinates (prevents SVG CSS transform drift) */
+        .pin-halo {
+            pointer-events: none;
+        }
+        /* Custom scrollbar for citation list */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.5);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-red-100 selection:text-red-900">
+
+    <!-- Main Wrapper (Fluid width for seamless WordPress embedding) -->
+    <div class="w-full max-w-7xl mx-auto p-3 sm:p-5">
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden flex flex-col">
+
+            <!-- Top Header Bar -->
+            <header class="px-4 py-4 sm:px-6 border-b border-slate-200 bg-white flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                            Interactive Global &amp; U.S. Resource Map
+                        </span>
+                        <span id="statsBadge" class="text-xs font-medium text-slate-500">
+                            Loading locations...
+                        </span>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                        Digital Distraction, Screen Addiction &amp; Spiritual Vigilance Worldwide
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                        Click or tap any red pin—or search by country or U.S. state—to explore pastoral, clinical, and scholarly APA 7 sources.
+                    </p>
+                </div>
+
+                <!-- Header Action Buttons (Hidden automatically when ?embed=true is used in WordPress) -->
+                <div id="embedControls" class="flex items-center gap-2 self-start md:self-center shrink-0">
+                    <button id="openWpModalBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 active:scale-[0.99] transition shadow-sm">
+                        <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        Embed in WordPress
+                    </button>
+                </div>
+            </header>
+
+            <!-- Region Quick-Zoom & Search Toolbar -->
+            <div class="px-4 py-2.5 sm:px-6 bg-slate-50/90 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <!-- Region Zoom Presets -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 no-scrollbar" role="group" aria-label="Zoom to region">
+                    <span class="text-xs font-semibold text-slate-500 mr-1 shrink-0">Region:</span>
+                    <button type="button" data-region="world" class="region-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white shadow-sm transition shrink-0">World View</button>
+                    <button type="button" data-region="usa" class="region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0">U.S. States (20)</button>
+                    <button type="button" data-region="latam" class="region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0">Latin America</button>
+                    <button type="button" data-region="europe" class="region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0">Europe</button>
+                    <button type="button" data-region="mea" class="region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0">Middle East &amp; Africa</button>
+                    <button type="button" data-region="asia" class="region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0">Asia</button>
+                    <button type="button" data-region="oceania" class="region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0">Oceania</button>
+                </div>
+
+                <!-- Search Input -->
+                <div class="relative w-full lg:w-64 shrink-0">
+                    <input
+                        id="locationSearch"
+                        type="text"
+                        placeholder="Search country, state, or author..."
+                        class="w-full pl-8 pr-8 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                    />
+                    <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"></path>
+                    </svg>
+                    <button id="clearSearchBtn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-md" aria-label="Clear search">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Interactive Split Layout: Map Canvas + Resource Drawer -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[540px] lg:h-[620px]">
+
+                <!-- Left/Top: Interactive Vector World & US State Map -->
+                <div id="mapContainer" class="lg:col-span-8 relative ocean-bg overflow-hidden min-h-[380px] sm:min-h-[460px] lg:min-h-full select-none border-b lg:border-b-0 lg:border-r border-slate-200">
+                    <!-- Loading Overlay -->
+                    <div id="mapLoader" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-sky-50/80 backdrop-blur-xs">
+                        <div class="w-9 h-9 border-4 border-red-600 border-t-transparent rounded-full animate-spin mb-2.5"></div>
+                        <p class="text-xs sm:text-sm font-medium text-slate-700">Loading interactive world &amp; U.S. state map...</p>
+                    </div>
+
+                    <!-- Floating Hover Tooltip -->
+                    <div id="mapTooltip" class="hidden pointer-events-none absolute z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 text-white text-xs shadow-lg border border-slate-700 max-w-[230px]">
+                        <div id="tooltipTitle" class="font-semibold"></div>
+                        <div id="tooltipSub" class="text-slate-300 text-[11px]"></div>
+                    </div>
+
+                    <!-- Map Zoom Controls -->
+                    <div class="absolute bottom-3.5 right-3.5 z-20 flex flex-col gap-1.5 bg-white/95 backdrop-blur-xs p-1.5 rounded-xl shadow-md border border-slate-200">
+                        <button id="zoomInBtn" type="button" title="Zoom In" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-base transition">+</button>
+                        <button id="zoomOutBtn" type="button" title="Zoom Out" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-base transition">&minus;</button>
+                        <button id="resetMapBtn" type="button" title="Reset Map" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Map Legend -->
+                    <div class="absolute bottom-3.5 left-3.5 z-20 bg-white/90 backdrop-blur-xs px-3 py-2 rounded-xl shadow-sm border border-slate-200 text-[11px] text-slate-700 flex items-center gap-3">
+                        <span class="inline-flex items-center gap-1.5 font-medium">
+                            <span class="w-3 h-3 rounded-full bg-red-600 inline-block border border-white shadow-xs"></span>
+                            Clickable Location Pin
+                        </span>
+                        <span class="hidden sm:inline text-slate-400">|</span>
+                        <span class="hidden sm:inline text-slate-500">Scroll or pinch to zoom &bull; Drag to pan</span>
+                    </div>
+                </div>
+
+                <!-- Right/Bottom: Selected Location Details & Directory -->
+                <aside class="lg:col-span-4 bg-white flex flex-col h-[480px] lg:h-full overflow-hidden">
+                    <!-- Panel Mode Tabs -->
+                    <div class="px-4 pt-3 pb-2 border-b border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-full">
+                            <button id="tabDetailsBtn" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition">
+                                Selected Pin
+                            </button>
+                            <button id="tabDirectoryBtn" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                                All Locations (<span id="directoryCount">0</span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- View 1: Selected Pin Resource Cards -->
+                    <div id="detailsPanel" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3">
+                        <!-- Populated dynamically via JavaScript -->
+                    </div>
+
+                    <!-- View 2: Searchable Directory of All Pins -->
+                    <div id="directoryPanel" class="hidden flex-1 overflow-y-auto custom-scroll p-3 space-y-1.5">
+                        <!-- Populated dynamically via JavaScript -->
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copy Notification Toast -->
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toastMessage">Copied to clipboard!</span>
+    </div>
+
+    <!-- WordPress Embed Instructions Modal -->
+    <div id="wpModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-fadeIn">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">How to Host &amp; Embed This Map in WordPress</h2>
+                    <p class="text-xs text-slate-600">Using GitHub Pages (recommended) vs. Google Sites &amp; Google Drive</p>
+                </div>
+                <button id="closeWpModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition" aria-label="Close modal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto custom-scroll text-xs sm:text-sm text-slate-700">
+                <!-- Hosting Compatibility Overview -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
+                        <p class="font-bold text-xs flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                            GitHub Pages: YES
+                        </p>
+                        <p class="text-[11px] mt-1 leading-relaxed">Free HTTPS hosting with zero iframe restrictions. Works cleanly inside WordPress.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
+                        <p class="font-bold text-xs flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                            Google Sites: NO
+                        </p>
+                        <p class="text-[11px] mt-1 leading-relaxed">Blocks external iframes (<code class="font-mono">SAMEORIGIN</code>), so WordPress will show "refused to connect."</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
+                        <p class="font-bold text-xs flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                            Google Drive: NO
+                        </p>
+                        <p class="text-[11px] mt-1 leading-relaxed">Shows a raw code preview instead of rendering an interactive webpage.</p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+                    <p class="font-semibold mb-1.5">Step-by-Step: Host Free on GitHub Pages &amp; Embed in WordPress</p>
+                    <ol class="list-decimal list-inside space-y-1 text-xs leading-relaxed">
+                        <li>Sign in to <strong>github.com</strong>, click <strong>New repository</strong>, name it <code class="px-1 py-0.5 bg-white rounded border border-amber-200 font-mono">global-resource-map</code>, set it to <strong>Public</strong>, and click <strong>Create repository</strong>.</li>
+                        <li>Click <strong>uploading an existing file</strong>, upload this file saved as <code class="px-1 py-0.5 bg-white rounded border border-amber-200 font-mono">index.html</code>, and click <strong>Commit changes</strong>.</li>
+                        <li>Open <strong>Settings &rarr; Pages</strong>, set Branch to <strong>main</strong> (<code class="font-mono">/root</code>), and click <strong>Save</strong>. After ~60 seconds your map will be live at <code class="font-mono">https://YOUR-USERNAME.github.io/global-resource-map/</code>.</li>
+                        <li>In WordPress, insert a <strong>Custom HTML</strong> block and paste the iframe snippet below (<code class="font-mono">?embed=true</code> hides this setup button for your readers):</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">WordPress Custom HTML Block Code</span>
+                        <button id="copyIframeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition">
+                            Copy Iframe Snippet
+                        </button>
+                    </div>
+                    <pre id="iframeCodeBlock" class="p-3.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto leading-relaxed">&lt;iframe 
+  src="https://YOUR-USERNAME.github.io/global-resource-map/?embed=true" 
+  width="100%" 
+  height="760" 
+  style="border:0; border-radius:16px; overflow:hidden;" 
+  loading="lazy" 
+  title="Interactive Global Resource Map on Digital Distraction"&gt;
+&lt;/iframe&gt;</pre>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <p class="font-semibold text-slate-900 mb-1">No External Hosting Needed? Use WPCode Inside Self-Hosted WordPress</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        On self-hosted WordPress.org, you can also upload <code class="font-mono">global-resource-map.html</code> straight to your server folder or paste the code into a <strong>WPCode</strong> HTML snippet shortcode. (Note: Free WordPress.com plans strip <code class="font-mono">&lt;iframe&gt;</code> tags unless on a Business/plugin-enabled plan.)
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Complete dataset of 20 U.S. locations (19 States + Washington, D.C.) and 48 International Countries
+         * (49 countries total) compiled from all verified APA 7 references in the project.
+         */
+        const LOCATION_PINS = [
+            // ================= U.S. STATES & WASHINGTON, D.C. =================
+            {
+                id: "us-ca",
+                name: "California",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-118.2437, 34.0522],
+                resources: [
+                    {
+                        type: "Spiritual Leader / Book",
+                        format: "Book",
+                        citation: "Comer, J. M. (2021). Live no lies: Recognize and resist the three enemies that sabotage your peace. WaterBrook.",
+                        note: "Connects spiritual deception (Genesis 3) with cultural habits and resisting the enemy's lies.",
+                        url: "https://www.penguinrandomhouse.com/books/606611/live-no-lies-by-john-mark-comer/"
+                    },
+                    {
+                        type: "Spiritual Leader / Book",
+                        format: "Book",
+                        citation: "Comer, J. M. (2024). Practicing the way: Be with Jesus, become like him, do as he did. WaterBrook.",
+                        note: "Apprenticeship to Jesus, unhurried stillness, and spiritual formation in Los Angeles.",
+                        url: "https://www.practicingtheway.org/book"
+                    },
+                    {
+                        type: "Ministry Podcast",
+                        format: "Podcast",
+                        citation: "Living Waters. (2026, January 22). When your smartphone becomes your spiritual enemy (Season 5, Episode 374) [Audio podcast episode].",
+                        url: "https://livingwaters.com/episode/when-your-smartphone-becomes-your-spiritual-enemy/"
+                    },
+                    {
+                        type: "Christian Media",
+                        format: "Article",
+                        citation: "Influence Lab. (2026, April 29). Where the gospel is restricted, media opens the door.",
+                        url: "https://influencelab.com/news/where-the-gospel-is-restricted-media-opens-the-door/"
+                    }
+                ]
+            },
+            {
+                id: "us-or",
+                name: "Oregon",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-122.6784, 45.5152],
+                resources: [
+                    {
+                        type: "Spiritual Leader / Book",
+                        format: "Book",
+                        citation: "Comer, J. M. (2019). The ruthless elimination of hurry: How to stay emotionally healthy and spiritually alive in the chaos of the modern world. WaterBrook.",
+                        note: "Key chapters on digital distraction (Ch. 1–3) and silence, solitude, and smartphone boundaries (Ch. 7 & 10).",
+                        url: "https://www.penguinrandomhouse.com/books/595309/the-ruthless-elimination-of-hurry-by-john-mark-comer/"
+                    }
+                ]
+            },
+            {
+                id: "us-wa",
+                name: "Washington",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-122.4787, 48.7519],
+                resources: [
+                    {
+                        type: "Sermon Resource",
+                        format: "Sermon",
+                        citation: "Logos Sermons. (2026, November 9). Phones, screens, and distractions [Sermon].",
+                        url: "https://sermons.logos.com/sermons/1887784-phones-screens-and-distractions"
+                    }
+                ]
+            },
+            {
+                id: "us-tx",
+                name: "Texas",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-96.7970, 32.7767],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video",
+                        citation: "Evans, T. (2019, July 2). Tony Evans | How much technology is too much? [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=6pxzjynuzP8"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Podcast / Video",
+                        citation: "Evans, T. (2026, August 25). Drew Dickens | When does AI become a spiritual problem? [Video]. In The Unbound Podcast. YouTube.",
+                        url: "https://www.youtube.com/watch?v=1HtLpiUiYdA"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Article",
+                        citation: "Evans, T. (n.d.). Distractions and the kingdom. The Urban Alternative.",
+                        url: "https://go.tonyevans.org/blog/distractions-and-the-kingdom"
+                    }
+                ]
+            },
+            {
+                id: "us-ok",
+                name: "Oklahoma",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-95.9928, 36.1540],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon",
+                        citation: "Todd, M. (2025, March 9). Your distraction is playing you // Death to distraction: Week 8 // Michael Todd [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=LEwQlLi-q48"
+                    }
+                ]
+            },
+            {
+                id: "us-ks",
+                name: "Kansas",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-94.6708, 38.9822],
+                resources: [
+                    {
+                        type: "Pastoral Podcast",
+                        format: "Podcast",
+                        citation: "Daye, J., & Odom, J. (n.d.). How to escape digital distraction in ministry: Joey Odom [Audio podcast episode]. In FrontStage BackStage. PastorServe.",
+                        url: "https://pastorserve.org/podcast/how-to-escape-digital-distraction-in-ministry-joey-odom-frontstage-backstage-with-jason-daye/"
+                    }
+                ]
+            },
+            {
+                id: "us-mn",
+                name: "Minnesota",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-92.4666, 44.0225],
+                resources: [
+                    {
+                        type: "Clinical / Medical",
+                        format: "Medical Guide",
+                        citation: "Mayo Clinic. (2023, April 18). Compulsive sexual behavior: Symptoms and causes.",
+                        url: "https://www.mayoclinic.org/diseases-conditions/compulsive-sexual-behavior/symptoms-causes/syc-20360434"
+                    }
+                ]
+            },
+            {
+                id: "us-mo",
+                name: "Missouri",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-90.1994, 38.6270],
+                resources: [
+                    {
+                        type: "Church Publication",
+                        format: "Article",
+                        citation: "The Lutheran Witness. (2025, May 12). Adulting in the digital world.",
+                        url: "https://witness.lcms.org/2025/adulting-in-the-digital-world/"
+                    }
+                ]
+            },
+            {
+                id: "us-il",
+                name: "Illinois",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-87.6298, 41.8781],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Lecture",
+                        citation: "Dates, C. (2019, October 14). The Internet is undefeated: The compelling complexity of a new frontier pulpit [Conference lecture]. Center for Pastor Theologians.",
+                        url: "https://www.pastortheologians.com/media/the-internet-is-undefeated"
+                    },
+                    {
+                        type: "Christian Podcast",
+                        format: "Podcast",
+                        citation: "Crossway. (2023, September 4). Podcast: Why you can't stop looking at your phone (Samuel James) [Audio podcast episode].",
+                        url: "https://www.crossway.org/articles/podcast-why-you-cant-stop-looking-at-your-phone-samuel-james/"
+                    },
+                    {
+                        type: "Christian Ministry",
+                        format: "Article",
+                        citation: "The Gospel Coalition. (2024, August 17). Limiting my phone expanded my view of God.",
+                        url: "https://www.thegospelcoalition.org/article/limiting-phone-view-god/"
+                    }
+                ]
+            },
+            {
+                id: "us-ky",
+                name: "Kentucky",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-88.6000, 37.0834],
+                resources: [
+                    {
+                        type: "Pastoral Study",
+                        format: "Article",
+                        citation: "Davis, N. (n.d.). What does the Bible say about screentime? Broadway Church of Christ.",
+                        url: "https://www.broadwaycoc.com/study/what-does-the-bible-say-about-screentime"
+                    }
+                ]
+            },
+            {
+                id: "us-tn",
+                name: "Tennessee",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-86.7816, 36.1627],
+                resources: [
+                    {
+                        type: "Ministry Research",
+                        format: "Article",
+                        citation: "Lifeway Research. (2025, October 9). 5 technology habits to help break phone addiction.",
+                        url: "https://research.lifeway.com/2025/10/09/5-technology-habits-to-help-break-phone-addiction/"
+                    }
+                ]
+            },
+            {
+                id: "us-oh",
+                name: "Ohio",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-81.6944, 41.4993],
+                resources: [
+                    {
+                        type: "Clinical / Medical",
+                        format: "Medical Guide",
+                        citation: "Cleveland Clinic. (2026, February 12). Compulsive sexual behavior disorder (hypersexuality).",
+                        url: "https://my.clevelandclinic.org/health/diseases/22690-sex-addiction-hypersexuality-and-compulsive-sexual-behavior"
+                    }
+                ]
+            },
+            {
+                id: "us-ga",
+                name: "Georgia",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-84.3880, 33.7490],
+                resources: [
+                    {
+                        type: "Spiritual Leaders",
+                        format: "Podcast",
+                        citation: "Perry, J. H., & Perry, P. (2024, December 9). Social media break, slander, and sanctification (Episode 93) [Audio podcast episode]. In With The Perrys. Apple Podcasts.",
+                        url: "https://podcasts.apple.com/us/podcast/social-media-break-slander-and-sanctification/id1458672189?i=1000679730555"
+                    },
+                    {
+                        type: "Christian Ministry",
+                        format: "Video",
+                        citation: "Vance, M., & Rich, C. (2025, August 28). Following Jesus in a digital world: Finding freedom from distraction [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=UXh8hUMUVPg"
+                    }
+                ]
+            },
+            {
+                id: "us-fl",
+                name: "Florida",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-81.3792, 28.5383],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Substack Essay",
+                        citation: "Chironna, M. (2026, August 11). The deformation of attention [Newsletter post]. Deep Wells. Substack.",
+                        url: "https://markchironna.substack.com/p/the-deformation-of-attention"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Substack",
+                        citation: "Chironna, M. (n.d.). Deep Wells [Newsletter]. Substack.",
+                        url: "https://markchironna.substack.com/"
+                    },
+                    {
+                        type: "Family Ministry",
+                        format: "Podcast",
+                        citation: "FamilyLife Today. (2021, October 25). How are screens influencing us? With David Kinnaman & Mark Matlock [Audio podcast episode].",
+                        url: "https://www.familylife.com/podcast/familylife-today/how-are-screens-influencing-us/"
+                    }
+                ]
+            },
+            {
+                id: "us-sc",
+                name: "South Carolina",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-80.9450, 35.0074],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Word for the Week",
+                        citation: "Joyner, R. (2026, October 13). The greatest move of God, Part 25 (Week 41). Word for the Week. MorningStar Ministries.",
+                        url: "https://publications.morningstarministries.org/word-for-the-week"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Journal",
+                        citation: "Joyner, R. (n.d.). The MorningStar Journal. MorningStar Ministries.",
+                        url: "https://publications.morningstarministries.org/"
+                    }
+                ]
+            },
+            {
+                id: "us-nc",
+                name: "North Carolina",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-78.5097, 35.9799],
+                resources: [
+                    {
+                        type: "Theological Seminary",
+                        format: "Article",
+                        citation: "Pursuing Biblical Rest in a World of Information Overload. (2025, September 8). Center for Faith and Culture, Southeastern Baptist Theological Seminary.",
+                        url: "https://cfc.sebts.edu/faith-and-work/pursuing-biblical-rest-in-a-world-of-information-overload/"
+                    }
+                ]
+            },
+            {
+                id: "us-dc",
+                name: "Washington, D.C.",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-77.0369, 38.9072],
+                resources: [
+                    {
+                        type: "Church Teaching",
+                        format: "Sermon / Class Notes",
+                        citation: "Capitol Hill Baptist Church. (2016, March 24). Class 12: Children, technology, and social media [Sermon/class notes].",
+                        url: "https://www.capitolhillbaptist.org/sermon/class-12-children-technology-and-social-media/"
+                    },
+                    {
+                        type: "Faith Journalism",
+                        format: "Article",
+                        citation: "Religion News Service. (2024, June 27). The problem with social media and kids is also spiritual.",
+                        url: "https://religionnews.com/2024/06/27/social-media-kids-teens/"
+                    }
+                ]
+            },
+            {
+                id: "us-md",
+                name: "Maryland",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-76.6122, 39.2904],
+                resources: [
+                    {
+                        type: "Public Health / NIH",
+                        format: "Clinical Guide",
+                        citation: "National Institute on Drug Abuse. (2020, July 6). Drugs, brains, and behavior: The science of addiction—Drugs and the brain. National Institutes of Health.",
+                        url: "https://nida.nih.gov/publications/drugs-brains-behavior-science-addiction/drugs-brain"
+                    },
+                    {
+                        type: "Family Ministry",
+                        format: "Pastoral Resource Book",
+                        citation: "Adventist Family Ministries. (2025). Familia, fe y enfoque en un mundo digital [Family, faith, and focus in a digital world] [Pastoral resource book].",
+                        url: "https://family.adventist.org/wp-content/uploads/2025/12/AFM_2026ResourceBook-SPA.pdf"
+                    }
+                ]
+            },
+            {
+                id: "us-nj",
+                name: "New Jersey",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-74.7597, 40.2171],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon",
+                        citation: "Daniels, D. (2023, September 20). Don't be distracted // Reconstruction 101 // Thrive with Dr. Dharius Daniels [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=nGfbm_Ugl7Q"
+                    },
+                    {
+                        type: "Catholic Homily",
+                        format: "Video Homily",
+                        citation: "Fr. John's Homily. (2026, March 2). Priest smashes iPhone: Radical steps to avoid sin [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=w8ibkAxylho"
+                    }
+                ]
+            },
+            {
+                id: "us-ma",
+                name: "Massachusetts",
+                subRegion: "United States (North America)",
+                regionKey: "usa",
+                coords: [-71.0589, 42.3601],
+                resources: [
+                    {
+                        type: "Medical Publishing",
+                        format: "Health Article",
+                        citation: "Salamon, M. (2026, October 14). Do you need a dopamine detox? Harvard Health Publishing.",
+                        url: "https://www.health.harvard.edu/brain-health/do-you-need-a-dopamine-detox"
+                    },
+                    {
+                        type: "Scholarly Review",
+                        format: "Peer-Reviewed Study",
+                        citation: "Love, T., Laier, C., Brand, M., Hatch, L., & Hajela, R. (2015). Neuroscience of Internet pornography addiction: A review and update. Behavioral Sciences, 5(3), 388–433.",
+                        url: "https://doi.org/10.3390/bs5030388"
+                    }
+                ]
+            },
+
+            // ================= CANADA =================
+            {
+                id: "ca",
+                name: "Canada",
+                subRegion: "North America",
+                regionKey: "world",
+                coords: [-106.3468, 53.5000],
+                resources: [
+                    {
+                        type: "Spiritual Formation",
+                        format: "Article",
+                        citation: "Hindmarsh, B. (2015, April 18). Smartphone addiction and our spiritual ADD. Desiring God.",
+                        url: "https://www.desiringgod.org/articles/smartphone-addiction-and-our-spiritual-add"
+                    },
+                    {
+                        type: "Family Ministry",
+                        format: "Parenting Guide",
+                        citation: "Focus on the Family Canada. (n.d.). When should your child get a cellphone?.",
+                        url: "https://focusonthefamily.ca/content/when-should-your-child-get-a-cellphone"
+                    },
+                    {
+                        type: "Christian Ministry",
+                        format: "Article",
+                        citation: "The Gospel Coalition Canada. (2018, June 10). Five questions for parents to ask when it comes to digital technology.",
+                        url: "https://ca.thegospelcoalition.org/article/five-questions-for-parents-to-ask-when-it-comes-to-digital-technology/"
+                    },
+                    {
+                        type: "Christian Ministry",
+                        format: "Article",
+                        citation: "The Gospel Coalition Canada. (2023, April 3). How to make the most of the parental settings on your child's phone.",
+                        url: "https://ca.thegospelcoalition.org/article/how-to-make-the-most-of-the-parental-settings-on-your-childs-phone/"
+                    }
+                ]
+            },
+
+            // ================= LATIN AMERICA =================
+            {
+                id: "mx",
+                name: "Mexico",
+                subRegion: "Latin America",
+                regionKey: "latam",
+                coords: [-99.1332, 19.4326],
+                resources: [
+                    {
+                        type: "Catholic Pastoral Care",
+                        format: "Article (Spanish)",
+                        citation: "VC Redacción. (2026, December 3). 'Desconéctate', un manualito para volver a mirarnos y poner a la persona en el centro del progreso tecnológico. VC Noticias [Mexico City].",
+                        url: "https://vcnoticias.com/index.php/iglesia-mexico/124-laicos-en-la-sociedad/4269-desconectate-el-manualito-para-volver-a-mirarnos-y-poner-a-la-persona-en-el-centro-del-progreso-tecnologico"
+                    },
+                    {
+                        type: "Christian Ministry",
+                        format: "Article (Spanish)",
+                        citation: "Vida, Esperanza y Verdad. (n.d.). Cómo vencer la adicción al celular [How to overcome cell phone addiction].",
+                        url: "https://vidaesperanzayverdad.org/cambio/pecado/libres-de-la-adiccion/como-vencer-la-adiccion-al-celular/"
+                    }
+                ]
+            },
+            {
+                id: "gt",
+                name: "Guatemala",
+                subRegion: "Central America",
+                regionKey: "latam",
+                coords: [-90.5069, 14.6349],
+                resources: [
+                    {
+                        type: "Christian Ministry",
+                        format: "Article (Spanish)",
+                        citation: "Coalición por el Evangelio. (2023, June 22). Joven, no te dejes dominar por las pantallas [Young person, do not let yourself be dominated by screens].",
+                        url: "https://www.coalicionporelevangelio.org/articulo/joven-no-dejes-dominar-pantallas/"
+                    }
+                ]
+            },
+            {
+                id: "cr",
+                name: "Costa Rica",
+                subRegion: "Central America",
+                regionKey: "latam",
+                coords: [-84.0907, 9.9281],
+                resources: [
+                    {
+                        type: "Spiritual Leader / Family",
+                        format: "Video Course (Spanish)",
+                        citation: "Porras, S. (n.d.). Un intruso en casa [An intruder at home] [Video course]. Enfoque a la Familia.",
+                        url: "https://www.enfoquealafamilia.com/intruso-en-casa/"
+                    },
+                    {
+                        type: "Episcopal Council",
+                        format: "Article (Spanish)",
+                        citation: "Consejo Episcopal Latinoamericano y Caribeño. (2026, August 21). Costa Rica: Hechos 29 lleva a los misioneros digitales de las pantallas al encuentro con las comunidades.",
+                        url: "https://www.celam.org/blog/portada-50/costa-rica-hechos-29-lleva-a-los-misioneros-digitales-de-las-pantallas-al-encuentro-con-las-comunidades-9738"
+                    }
+                ]
+            },
+            {
+                id: "co",
+                name: "Colombia",
+                subRegion: "South America",
+                regionKey: "latam",
+                coords: [-74.0721, 4.7110],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon (Spanish)",
+                        citation: "Corson, A. [El Lugar de Su Presencia]. (2021, May 30). Títeres controlados por las redes sociales - Andrés Corson [Puppets controlled by social media] [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=-bzg62UhF7g"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon (Spanish)",
+                        citation: "Muñoz, J. (2026, March 22). Adictos al celular - Juan Muñoz | Prédicas Cristianas 2026 [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=UtSNO3J7YEU"
+                    },
+                    {
+                        type: "Devotional Teacher",
+                        format: "Video (Spanish)",
+                        citation: "Ordóñez, J. (2026, August 3). 19 | La adicción al celular | Devocional | José Ordóñez [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=KWFkLqEi5No"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video (Spanish)",
+                        citation: "Rojas, W. (2023, November 21). How to CURE / CELL PHONE ADDICTION / Be CAREFUL / PASTOR WILSON ROJAS OFFICIAL [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=LvBL88zjSXY"
+                    },
+                    {
+                        type: "Women's Ministry",
+                        format: "Article (Spanish)",
+                        citation: "La Mujer de la Biblia. (n.d.). ¿Adicta al celular? [Addicted to the cell phone?].",
+                        url: "https://www.lamujerdelabiblia.com/adictaalcelular"
+                    }
+                ]
+            },
+            {
+                id: "ec",
+                name: "Ecuador",
+                subRegion: "South America",
+                regionKey: "latam",
+                coords: [-78.4678, -0.1807],
+                resources: [
+                    {
+                        type: "Church Ministry",
+                        format: "Article (Spanish)",
+                        citation: "Universal Ecuador. (2025, June 22). La adicción a la tecnología existe y es posible vencerla [Technology addiction exists and it is possible to overcome it].",
+                        url: "https://universal.org.ec/la-adiccion-a-la-tecnologia-existe-y-es-posible-vencerla/"
+                    }
+                ]
+            },
+            {
+                id: "pe",
+                name: "Peru",
+                subRegion: "South America",
+                regionKey: "latam",
+                coords: [-77.0428, -12.0464],
+                resources: [
+                    {
+                        type: "Regional Coverage",
+                        format: "News Report",
+                        citation: "The Latin American Post. (2026, February 26). Latin America hears Pope's silence plea as phones feed addiction, steal sleep.",
+                        url: "https://latinamericanpost.com/science-technology/latin-america-hears-popes-silence-plea-as-phones-feed-addiction-steal-sleep/"
+                    }
+                ]
+            },
+            {
+                id: "br",
+                name: "Brazil",
+                subRegion: "South America",
+                regionKey: "latam",
+                coords: [-47.8825, -15.7942],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon (Portuguese)",
+                        citation: "Duarte, C. (2022, February 28). Cláudio Duarte | O que VOCÊ ESCONDE NO CELULAR? [What are you hiding on your cell phone?] [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=cAGPNmy-uMg"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon (Portuguese)",
+                        citation: "Gonçalves, J. (2024, March 1). ACABE COM ISSO DENTRO DE SUA CASA - VÍCIO EM CELULAR | PASTOR JOSUÉ GONÇALVES [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=O40KCbM181k"
+                    }
+                ]
+            },
+            {
+                id: "py",
+                name: "Paraguay",
+                subRegion: "South America",
+                regionKey: "latam",
+                coords: [-54.6111, -25.5097],
+                resources: [
+                    {
+                        type: "Catholic Diocese",
+                        format: "Pastoral Guidelines (Spanish)",
+                        citation: "Diócesis de Ciudad del Este. (2026, June 26). Pastoral del cuidado [Pastoral care guidelines addressing minors' addiction to cell phones, tablets, and ICTs].",
+                        url: "https://diocesiscde.org.py/pastoral-del-cuidado/"
+                    }
+                ]
+            },
+            {
+                id: "cl",
+                name: "Chile",
+                subRegion: "South America",
+                regionKey: "latam",
+                coords: [-70.6693, -33.4489],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Columns (Spanish)",
+                        citation: "Chomali, F. (n.d.). Fernando Chomali — Columnas de opinión [Reflections by Cardinal Archbishop of Santiago on excessive screen use and AI addiction]. Columnistas.cl.",
+                        url: "https://www.columnistas.cl/columnistas/fernando-chomali"
+                    },
+                    {
+                        type: "Church Ministry",
+                        format: "Article (Spanish)",
+                        citation: "Iglesia Universal Chile. (2026, April 22). La adicción a la tecnología existe y es posible vencerla.",
+                        url: "https://iglesiauniversal.cl/la-adiccion-a-la-tecnologia-existe-y-es-posible-vencerla/"
+                    }
+                ]
+            },
+            {
+                id: "ar",
+                name: "Argentina",
+                subRegion: "South America",
+                regionKey: "latam",
+                coords: [-57.9545, -34.9215],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon (Spanish)",
+                        citation: "Affranchino, B. [Iglesia Cristiana de La Plata]. (2014, July 17). Cómo no ser esclavo de las redes sociales - Bernardo Affranchino [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=cZAbyVeLOP8"
+                    }
+                ]
+            },
+
+            // ================= EUROPE =================
+            {
+                id: "gb",
+                name: "United Kingdom",
+                subRegion: "Europe",
+                regionKey: "europe",
+                coords: [-0.1276, 51.5072],
+                resources: [
+                    {
+                        type: "Policy Submission",
+                        format: "Parliamentary Evidence",
+                        citation: "UK Parliament Committees. (n.d.). IMM0077 - Evidence on immersive and addictive technologies.",
+                        url: "https://committees.parliament.uk/writtenevidence/98969/html/"
+                    }
+                ]
+            },
+            {
+                id: "fr",
+                name: "France",
+                subRegion: "Europe",
+                regionKey: "europe",
+                coords: [2.3522, 48.8566],
+                resources: [
+                    {
+                        type: "Christian Ministry",
+                        format: "Article (French)",
+                        citation: "Revenir à l'Évangile. (n.d.). Quels sont les dangers spirituels de la technologie ? (John Piper) [What are the spiritual dangers of technology?].",
+                        url: "https://www.reveniralevangile.com/quels-sont-les-dangers-spirituels-de-la-technologie-john-piper/"
+                    }
+                ]
+            },
+            {
+                id: "es",
+                name: "Spain",
+                subRegion: "Europe / Mediterranean",
+                regionKey: "europe",
+                coords: [-3.7038, 40.4168],
+                resources: [
+                    {
+                        type: "Youth Pastoral Care",
+                        format: "Article (Spanish)",
+                        citation: "Fundación CARF. (2026, February 5). Atacar la adicción al móvil en la pastoral con jóvenes [Attacking cell phone addiction in youth pastoral care].",
+                        url: "https://fundacioncarf.org/adiccion-al-movil-jovenes-como-actuar-pastoral/"
+                    },
+                    {
+                        type: "Neuroscience Study",
+                        format: "Peer-Reviewed Study",
+                        citation: "Costumero, V., Barrós-Loscertales, A., Bustamante, J. C., Ventura-Campos, N., Fuentes, P., Rosell-Negre, P., & Ávila, C. (2014). Reward sensitivity is associated with brain activity during erotic stimulus processing. Personality and Individual Differences, 60, S68.",
+                        url: "https://doi.org/10.1016/j.paid.2013.07.301"
+                    }
+                ]
+            },
+            {
+                id: "de",
+                name: "Germany",
+                subRegion: "Europe",
+                regionKey: "europe",
+                coords: [8.4660, 49.4875],
+                resources: [
+                    {
+                        type: "Church Sermon",
+                        format: "Sermon (German)",
+                        citation: "ICF Mannheim. (2026, April 18). Digital Detox [Sermon]. ICF Movement.",
+                        url: "https://icf.church/mannheim/de/predigten/digital-detox-1187-1187/"
+                    },
+                    {
+                        type: "Neuroscience Study",
+                        format: "Peer-Reviewed Study",
+                        citation: "Montag, C., & Becker, B. (2023). Neuroimaging the effects of smartphone (over-)use on brain function and structure. Psychoradiology, 3, kkad001.",
+                        url: "https://doi.org/10.1093/psyrad/kkad001"
+                    },
+                    {
+                        type: "Neuroscience Study",
+                        format: "Peer-Reviewed Study",
+                        citation: "Schmitgen, M. M., et al. (2020). Neural correlates of cue reactivity in individuals with smartphone addiction. Addictive Behaviors, 108, 106422.",
+                        url: "https://doi.org/10.1016/j.addbeh.2020.106422"
+                    },
+                    {
+                        type: "Neuroscience Study",
+                        format: "Peer-Reviewed Study",
+                        citation: "Knauth, K., Mathar, D., Kuzmanovic, B., Tittgemeyer, M., & Peters, J. (2023). Erotic cue exposure increases neural reward responses without modulating temporal discounting. Imaging Neuroscience, 1, 1–25.",
+                        url: "https://doi.org/10.1162/imag_a_00008"
+                    }
+                ]
+            },
+            {
+                id: "it",
+                name: "Italy / Vatican City",
+                subRegion: "Europe / Mediterranean",
+                regionKey: "europe",
+                coords: [12.4534, 41.9029],
+                resources: [
+                    {
+                        type: "Papal Address",
+                        format: "Article",
+                        citation: "Glatz, C. (2019, April 15). Pope Francis to teens: Break your phone addiction. America Magazine.",
+                        url: "https://www.americamagazine.org/faith/2019/04/15/pope-francis-teens-break-your-phone-addiction/"
+                    },
+                    {
+                        type: "Papal Lenten Message",
+                        format: "Article",
+                        citation: "Glatz, C. (2022, February 24). Do good unto others, ditch digital addictions for Lent, pope says. Arlington Catholic Herald.",
+                        url: "https://catholicherald.com/article/global/pope-francis/do-good-unto-others-ditch-digital-addictions-for-lent-pope-says/"
+                    },
+                    {
+                        type: "Vatican Dicastery",
+                        format: "Pastoral Initiative",
+                        citation: "Dicastery for Promoting Integral Human Development. (2026, July 15). PLAPA: Latin American pastoral care against addictions.",
+                        url: "https://www.humandevelopment.va/en/news/2026/pastoral-prevencion-adicciones-america-latina-plapa.html"
+                    }
+                ]
+            },
+            {
+                id: "pl",
+                name: "Poland",
+                subRegion: "Europe",
+                regionKey: "europe",
+                coords: [21.0122, 52.2297],
+                resources: [
+                    {
+                        type: "Neuroscience Study",
+                        format: "Peer-Reviewed fMRI Study",
+                        citation: "Gola, M., Wordecha, M., Sescousse, G., Lew-Starowicz, M., Kossowski, B., Wypych, M., Makeig, S., Potenza, M. N., & Marchewka, A. (2017). Can pornography be addictive? An fMRI study of men seeking treatment for problematic pornography use. Neuropsychopharmacology, 42(10), 2021–2031.",
+                        url: "https://doi.org/10.1038/npp.2017.78"
+                    }
+                ]
+            },
+            {
+                id: "no",
+                name: "Norway",
+                subRegion: "Nordic Europe",
+                regionKey: "europe",
+                coords: [10.7522, 59.9139],
+                resources: [
+                    {
+                        type: "Church of Norway",
+                        format: "Article (Norwegian)",
+                        citation: "Den norske kirke. (2025, October 5). Unge i kirken vil ha mobilfri [Youth in the church want phone-free spaces].",
+                        url: "https://www.kirken.no/nb-NO/om-kirken/slik-styres-kirken/ungdommens-kirkemote/arkiv/ukm%20mobilfri%20kirke/"
+                    }
+                ]
+            },
+            {
+                id: "se",
+                name: "Sweden",
+                subRegion: "Nordic Europe",
+                regionKey: "europe",
+                coords: [18.0686, 59.3293],
+                resources: [
+                    {
+                        type: "Church of Sweden",
+                        format: "Article (Swedish)",
+                        citation: "Svenska kyrkan i Umeå. (2026, March 16). Du & Jag pratar om mobilen [You & I talk about the mobile phone].",
+                        url: "https://www.svenskakyrkan.se/umea/nyheter/du--jag-pratar-om-mobilen"
+                    },
+                    {
+                        type: "Church of Sweden",
+                        format: "Article (Swedish)",
+                        citation: "Svenska kyrkan Malmö. (2026, February 23). Fastan kan vara en tid att minska mobilanvändningen, men är det lättare sagt än gjort? [Lent can be a time to reduce mobile phone use].",
+                        url: "https://www.svenskakyrkan.se/malmo/nyheter/fastan-kan-vara-en-tid-att-minska-mobilanvandningen-men-ar-det-lattare-sagt-an-gjort"
+                    }
+                ]
+            },
+            {
+                id: "fi",
+                name: "Finland",
+                subRegion: "Nordic Europe",
+                regionKey: "europe",
+                coords: [22.2666, 60.4518],
+                resources: [
+                    {
+                        type: "Church & Culture",
+                        format: "Article (Finnish)",
+                        citation: "University of Turku. (2025, August 25). Klikkaa uskoon – Onko digiajan kirkko uhka vai mahdollisuus? [Click to faith – Is the digital-age church a threat or an opportunity?].",
+                        url: "https://sites.utu.fi/cscc/klikkaa-uskoon-onko-digiajan-kirkko-uhka-vai-mahdollisuus/"
+                    }
+                ]
+            },
+            {
+                id: "ro",
+                name: "Romania",
+                subRegion: "Eastern Europe",
+                regionKey: "europe",
+                coords: [26.1025, 44.4268],
+                resources: [
+                    {
+                        type: "Orthodox Leadership",
+                        format: "Article",
+                        citation: "Iftimiu, A. (2026b, November 5). Archbishop Ioachim urges careful use of technology in monasteries. Basilica.ro.",
+                        url: "https://basilica.ro/en/archbishop-ioachim-technology-orthodox-monasteries/"
+                    }
+                ]
+            },
+            {
+                id: "al",
+                name: "Albania",
+                subRegion: "Europe / Mediterranean",
+                regionKey: "europe",
+                coords: [19.8187, 41.3275],
+                resources: [
+                    {
+                        type: "Orthodox Archbishop",
+                        format: "Article",
+                        citation: "Makos, E. (2026, November 26). Archbishop of Albania urges young people to resist social media addiction [Reporting remarks by Archbishop Ioannis of Albania]. Orthodox Times.",
+                        url: "https://orthodoxtimes.com/archbishop-of-albania-urges-young-people-to-resist-social-media-addiction/"
+                    }
+                ]
+            },
+            {
+                id: "gr",
+                name: "Greece",
+                subRegion: "Europe / Mediterranean",
+                regionKey: "europe",
+                coords: [23.7275, 37.9838],
+                resources: [
+                    {
+                        type: "Church of Greece",
+                        format: "Synod Address",
+                        citation: "Iftimiu, A. (2026a, October 9). Church of Greece examines clergy's online presence, offers guidelines [Reporting address by Metropolitan Chrysostomos of Chalkida]. Basilica.ro.",
+                        url: "https://basilica.ro/en/church-of-greece-examines-clergys-online-presence-social-media-risks/"
+                    }
+                ]
+            },
+            {
+                id: "ru",
+                name: "Russia",
+                subRegion: "Eurasia",
+                regionKey: "europe",
+                coords: [92.8526, 56.0153],
+                resources: [
+                    {
+                        type: "Neurobiological Review",
+                        format: "Peer-Reviewed Study",
+                        citation: "Tereshchenko, S. Y. (2023). Neurobiological risk factors for problematic social media use as a specific form of Internet addiction: A narrative review. World Journal of Psychiatry, 13(5), 160–173.",
+                        url: "https://doi.org/10.5498/wjp.v13.i5.160"
+                    }
+                ]
+            },
+
+            // ================= MIDDLE EAST & AFRICA =================
+            {
+                id: "tr",
+                name: "Turkey",
+                subRegion: "Middle East / Mediterranean",
+                regionKey: "mea",
+                coords: [32.8597, 39.9334],
+                resources: [
+                    {
+                        type: "Friday Khutbah",
+                        format: "Sermon (Turkish)",
+                        citation: "Diyanet İşleri Başkanlığı. (2020, January 17). Cuma hutbesi: 'Teknoloji bağımlılığı ve sosyal medya ahlakı' [Friday sermon: 'Technology addiction and social media ethics'].",
+                        url: "https://www.diyanet.gov.tr/icerik/35163"
+                    },
+                    {
+                        type: "Religious Directorate",
+                        format: "Sermon PDF (Turkish)",
+                        citation: "Diyanet İşleri Başkanlığı. (2026, March 27). Vaaz: Teknoloji bağımlılığı ve sosyal medya ahlakı [Sermon: Technology addiction and social media ethics].",
+                        url: "https://webdosyasp.diyanet.gov.tr/muftuluk/UserFiles/cankiri/UserFiles/Files/VAAZ%20TEKNOLOJ%C4%B0%20BA%C4%9EIMLILI%C4%9EI%20VE%20SOSYAL%20MEDYA%20AHLAKI%2027.03.2026_fe91e15f-ea4f-4cf8-9c18-10aa0c8c3d15.pdf"
+                    }
+                ]
+            },
+            {
+                id: "jo",
+                name: "Jordan / Levant",
+                subRegion: "Middle East",
+                regionKey: "mea",
+                coords: [35.9106, 31.9539],
+                resources: [
+                    {
+                        type: "Youth Pastoral Care",
+                        format: "Magazine Feature",
+                        citation: "Catholic Near East Welfare Association. (n.d.). 'Where are we going?' [Reporting remarks by Father Endrawes on youth and social media addictions]. ONE Magazine.",
+                        url: "https://cnewa.org/magazine/where-are-we-going/"
+                    }
+                ]
+            },
+            {
+                id: "il",
+                name: "Israel",
+                subRegion: "Middle East / Mediterranean",
+                regionKey: "mea",
+                coords: [35.2137, 31.7683],
+                resources: [
+                    {
+                        type: "Orthodox Jewish Media",
+                        format: "Article (Hebrew)",
+                        citation: "Behadrei Haredim. (2022, August 22). איך למנוע התמכרות למסכים [How to prevent screen addiction].",
+                        url: "https://www.bhol.co.il/news/1429885"
+                    }
+                ]
+            },
+            {
+                id: "eg",
+                name: "Egypt",
+                subRegion: "Middle East / North Africa",
+                regionKey: "mea",
+                coords: [31.2357, 30.0444],
+                resources: [
+                    {
+                        type: "Catholic Education",
+                        format: "Report",
+                        citation: "Samaan, M. (2023, January 26). Smartphone addiction and its impact in Egypt's classrooms [Report on Catholic schools in Alexandria and Cairo]. CNEWA.",
+                        url: "https://cnewa.org/smartphone-addiction-and-its-impact-in-egypts-classrooms/"
+                    },
+                    {
+                        type: "Friday Sermon",
+                        format: "Video Sermon",
+                        citation: "Wardani, A. (2026, November 25). Screen and smartphone addiction | Friday sermon | Badia Mosque | Dr. Amr Wardani [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=34HeeZ-VrBI"
+                    }
+                ]
+            },
+            {
+                id: "ae",
+                name: "United Arab Emirates",
+                subRegion: "Middle East",
+                regionKey: "mea",
+                coords: [54.3773, 24.4539],
+                resources: [
+                    {
+                        type: "Islamic Affairs Authority",
+                        format: "Friday Khutbah PDF",
+                        citation: "General Authority of Islamic Affairs, Endowments and Zakat [Awqaf]. (2026, October 23). Speak of people's good qualities [Friday khutbah addressing social media conduct].",
+                        url: "https://www.awqaf.gov.ae/web.files/KhutbaAttachment/Speak%20of%20People%E2%80%99s%20Good%20Qualities.pdf"
+                    }
+                ]
+            },
+            {
+                id: "ci",
+                name: "Côte d'Ivoire",
+                subRegion: "West Africa",
+                regionKey: "mea",
+                coords: [-4.0083, 5.3599],
+                resources: [
+                    {
+                        type: "Christian Media",
+                        format: "Article (French)",
+                        citation: "iCHRETIEN. (2023, January 24). Les réseaux sociaux sont-ils en train de nous rendre fous? [Are social networks driving us crazy?].",
+                        url: "http://www.ichretien.com/actualite/les-reseaux-sociaux-sont-ils-en-train-de-nous-rendre-fous-8084.html"
+                    }
+                ]
+            },
+            {
+                id: "gh",
+                name: "Ghana",
+                subRegion: "West Africa",
+                regionKey: "mea",
+                coords: [-0.1870, 5.6037],
+                resources: [
+                    {
+                        type: "Church Leadership",
+                        format: "News Report",
+                        citation: "Ghana News Agency. (2022, June 13). Christians urged to beat out social media addiction.",
+                        url: "https://gna.org.gh/2022/06/christians-urged-to-beat-out-social-media-addiction/"
+                    }
+                ]
+            },
+            {
+                id: "ng",
+                name: "Nigeria",
+                subRegion: "West Africa",
+                regionKey: "mea",
+                coords: [3.3792, 6.5244],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "News Report",
+                        citation: "Ewubare, K. (2021, June 19). Bishop Oyedepo backs regulation of social media, gives reason [Reporting remarks by Bishop David Oyedepo on youth social media addiction]. Legit.ng.",
+                        url: "https://www.legit.ng/1421175-bishop-oyedepo-backs-regulation-social-media-gives-reason.html"
+                    }
+                ]
+            },
+            {
+                id: "ug",
+                name: "Uganda",
+                subRegion: "East Africa",
+                regionKey: "mea",
+                coords: [32.5825, 0.3476],
+                resources: [
+                    {
+                        type: "Catholic Bishop",
+                        format: "News Report",
+                        citation: "Pulse Uganda. (2026, November 27). Bishop Odoki warns smartphone use distracts from God in church [Reporting remarks by Bishop Sabino Ocan Odoki].",
+                        url: "https://www.pulse.ug/story/ugandan-bishop-smartphones-compete-god-attention-2026112807414243848"
+                    }
+                ]
+            },
+            {
+                id: "ke",
+                name: "Kenya",
+                subRegion: "East Africa",
+                regionKey: "mea",
+                coords: [36.8219, -1.2921],
+                resources: [
+                    {
+                        type: "Pan-African Theology",
+                        format: "Article",
+                        citation: "Africa Study Bible. (2023, May 4). The serious dangers of modern media. The Gospel Coalition Africa.",
+                        url: "https://africa.thegospelcoalition.org/article/the-serious-dangers-of-modern-media-africa-study-bible/"
+                    }
+                ]
+            },
+            {
+                id: "tz",
+                name: "Tanzania",
+                subRegion: "East Africa",
+                regionKey: "mea",
+                coords: [39.2083, -6.7924],
+                resources: [
+                    {
+                        type: "Catholic Bishop",
+                        format: "Article",
+                        citation: "AMECEA Social Communications. (2017, March 27). Tanzania: Bishop warns youth against the 'agenda setting' influence of social media [Reporting remarks by Bishop Gervas Nyaisonga].",
+                        url: "https://communications.amecea.org/index.php/2017/03/27/tanzania-bishop-warns-youth-against-the-agenda-setting-influence-of-social-media/"
+                    }
+                ]
+            },
+            {
+                id: "zw",
+                name: "Zimbabwe",
+                subRegion: "Southern Africa",
+                regionKey: "mea",
+                coords: [31.0522, -17.8292],
+                resources: [
+                    {
+                        type: "Church & Parenting",
+                        format: "Interview",
+                        citation: "Manzvanzvike, T. (2016, June 26). Drug and substance abuse: Church, parents' responsibility [Interview on youth Internet and mobile phone exposure]. The Sunday Mail.",
+                        url: "https://www.sundaymail.co.zw/drug-and-substance-abuse-church-parents-responsibility"
+                    }
+                ]
+            },
+            {
+                id: "za",
+                name: "South Africa",
+                subRegion: "Southern Africa",
+                regionKey: "mea",
+                coords: [18.4241, -33.9249],
+                resources: [
+                    {
+                        type: "Apostolic Ministry",
+                        format: "Article",
+                        citation: "Hulley, L. (n.d.). Addicted to distraction: How technological addiction affects your mind and your spiritual life. Four12 Global.",
+                        url: "https://four12global.com/articles/addicted-to-distraction/"
+                    }
+                ]
+            },
+
+            // ================= ASIA =================
+            {
+                id: "pk",
+                name: "Pakistan",
+                subRegion: "South Asia",
+                regionKey: "asia",
+                coords: [74.3587, 31.5204],
+                resources: [
+                    {
+                        type: "Islamic Scholarship",
+                        format: "Journal Article",
+                        citation: "Nawaz, M., & Hamid, M. (2025). Combating mobile addiction through Islamic teachings: A faith-based response to digital dependency. AL-HAYAT Research Journal.",
+                        url: "https://www.researchgate.net/publication/394414342_Combating_Mobile_Addiction_through_Islamic_Teachings_A_Faith-Based_Response_to_Digital_Dependency"
+                    }
+                ]
+            },
+            {
+                id: "in",
+                name: "India",
+                subRegion: "South Asia",
+                regionKey: "asia",
+                coords: [72.8777, 19.0760],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon (Hindi / English)",
+                        citation: "Fernandes, M. [Karuna Sadan Ministries]. (2024, August 30). The harsh reality of tech addiction - III | टेक लत की कठोर वास्तविकता - III [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=AIhd3BouBqQ"
+                    },
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon",
+                        citation: "Raj, P. [Taking the Land | Sermon Podcast]. (2026, October 23). Your phone is stealing your soul.. Here's how to take it back [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=k26cwDxPS3I"
+                    }
+                ]
+            },
+            {
+                id: "cn",
+                name: "China",
+                subRegion: "East Asia",
+                regionKey: "asia",
+                coords: [108.9398, 34.3416],
+                resources: [
+                    {
+                        type: "Neuroscience Study",
+                        format: "Peer-Reviewed fNIRS Study",
+                        citation: "Liu, X., Tian, R., Liu, H., Bai, X., & Lei, Y. (2023). Exploring the impact of smartphone addiction on risk decision-making behavior among college students based on fNIRS technology. Brain Sciences, 13(9), 1330.",
+                        url: "https://doi.org/10.3390/brainsci13091330"
+                    }
+                ]
+            },
+            {
+                id: "kr",
+                name: "South Korea",
+                subRegion: "East Asia",
+                regionKey: "asia",
+                coords: [126.9780, 37.5665],
+                resources: [
+                    {
+                        type: "Spiritual Leader",
+                        format: "Video Sermon",
+                        citation: "Yoo, K.-S. (2026, July 26). Faith greater than addiction - Sermon by Pastor Ki-Sung Yoo [Video]. YouTube.",
+                        url: "https://www.youtube.com/watch?v=i0gir1EyRhc"
+                    }
+                ]
+            },
+            {
+                id: "jp",
+                name: "Japan",
+                subRegion: "East Asia",
+                regionKey: "asia",
+                coords: [139.6503, 35.6762],
+                resources: [
+                    {
+                        type: "Pastoral Guidance",
+                        format: "Article (Japanese)",
+                        citation: "Christian Today Japan. (2021, May 8). クリスチャンのスマホ依存を防ぐには？ 牧師２人が実践的アドバイス [How to prevent Christian smartphone addiction? Two pastors give practical advice].",
+                        url: "https://www.christiantoday.co.jp/articles/29452/20210508/smartphone-addiction.htm"
+                    }
+                ]
+            },
+            {
+                id: "tw",
+                name: "Taiwan",
+                subRegion: "East Asia",
+                regionKey: "asia",
+                coords: [121.5654, 25.0330],
+                resources: [
+                    {
+                        type: "Christian Press",
+                        format: "Article (Traditional Chinese)",
+                        citation: "Christian Tribune [基督教論壇報]. (2026, June 6). 牧師家庭也面對挑戰當青少年說不想去教會的暑假陪伴實錄 [Pastor families also face challenges: Accompanying youth and addressing smartphone addiction].",
+                        url: "https://ct.org.tw/html/news/3-3.php?cat=10&article=1403855"
+                    }
+                ]
+            },
+            {
+                id: "ph",
+                name: "Philippines",
+                subRegion: "Southeast Asia",
+                regionKey: "asia",
+                coords: [120.9842, 14.5995],
+                resources: [
+                    {
+                        type: "Bible Society",
+                        format: "Family Testimony",
+                        citation: "Philippine Bible Society. (n.d.). One page at a time: How one family chose God's Word over scrolling.",
+                        url: "https://bible.org.ph/one-page-at-a-time/"
+                    }
+                ]
+            },
+            {
+                id: "my",
+                name: "Malaysia",
+                subRegion: "Southeast Asia",
+                regionKey: "asia",
+                coords: [100.3327, 5.4164],
+                resources: [
+                    {
+                        type: "Asian Bishops Conference",
+                        format: "Report",
+                        citation: "Radio Veritas Asia. (2025, December 1). Asian bishops listen as media propose complementary strategies for the future of the Church [Penang, Malaysia].",
+                        url: "https://www.rvasia.org/asian-news/asian-bishops-listen-media-propose-complementary-strategies-future-church"
+                    }
+                ]
+            },
+            {
+                id: "sg",
+                name: "Singapore",
+                subRegion: "Southeast Asia",
+                regionKey: "asia",
+                coords: [103.8198, 1.3521],
+                resources: [
+                    {
+                        type: "Spiritual Leader / Bishop Emeritus",
+                        format: "Theological Essay",
+                        citation: "Solomon, R. M. (2025, January 6). Addiction to screens. ETHOS Institute for Public Christianity.",
+                        url: "https://ethosinstitute.sg/addiction-to-screens/"
+                    },
+                    {
+                        type: "Youth Ministry",
+                        format: "Article",
+                        citation: "Chan, L. (2024, October 17). Teens and screens. Singapore Youth For Christ.",
+                        url: "https://www.syfc.org.sg/blog/teens-and-screens/"
+                    },
+                    {
+                        type: "Family Discipleship",
+                        format: "Conference Report",
+                        citation: "Goropevsek, R. (2026, May 15). D6 Asia Conference: Parents urged to view screen management as part of discipleship, not rule enforcement. Christian Daily International.",
+                        url: "https://www.christiandaily.com/news/d6-asia-conference-parents-urged-to-view-screen-management-as-part-of-discipleship-not-rule-enforcement"
+                    }
+                ]
+            },
+            {
+                id: "id",
+                name: "Indonesia",
+                subRegion: "Southeast Asia",
+                regionKey: "asia",
+                coords: [106.8456, -6.2088],
+                resources: [
+                    {
+                        type: "Christian Ministry",
+                        format: "Article (Indonesian)",
+                        citation: "SABDA Live. (n.d.). Bahaya gereja digital [The dangers of the digital church and gadget distraction].",
+                        url: "https://live.sabda.org/articles/bahaya-gereja-digital-swot"
+                    }
+                ]
+            },
+
+            // ================= OCEANIA =================
+            {
+                id: "au",
+                name: "Australia",
+                subRegion: "Oceania",
+                regionKey: "oceania",
+                coords: [144.9631, -37.8136],
+                resources: [
+                    {
+                        type: "Theological Journal",
+                        format: "Peer-Reviewed Theology",
+                        citation: "Church Responses and Theological Resources for Technological Addiction. (2023, May 24). Christian Perspectives on Science and Technology, 2, 58–79. ISCAST.",
+                        url: "https://journal.iscast.org/cposat-volume-2/church-responses-and-theological-resources-for-technological-addiction"
+                    },
+                    {
+                        type: "Anglican Archbishop",
+                        format: "Pastoral Letter",
+                        citation: "The Melbourne Anglican. (2024, October 3). The Archbishop writes: For the sake of young people.",
+                        url: "https://tma.melbourneanglican.org.au/wp-content/uploads/2024/10/10-TMA-Oct-2024-online.pdf"
+                    },
+                    {
+                        type: "Family Discipleship",
+                        format: "Article",
+                        citation: "Growing Faith. (2024, December 13). Technology: It's a discipleship issue.",
+                        url: "https://growingfaith.com.au/articles/technology-its-a-discipleship-issue"
+                    },
+                    {
+                        type: "Christian Media",
+                        format: "Article",
+                        citation: "Vision Christian Media. (2026, May 2). Excessive screen time: How much is too much?",
+                        url: "https://vision.org.au/read/excessive-screen-time-how-much-is-too-much/"
+                    },
+                    {
+                        type: "Christian Guide",
+                        format: "Article",
+                        citation: "Koorong. (2026, May 15). Faith & technology: A Christian guide to the digital age.",
+                        url: "https://koorong.com/blogs/news/faith-technology-and-the-digital-age"
+                    },
+                    {
+                        type: "Church Publication",
+                        format: "Magazine PDF",
+                        citation: "Victorian Conference of Seventh-day Adventists. (2022, May 21). IntraVic [Feature on technology addiction and renewing the mind].",
+                        url: "https://vic.adventist.org.au/wp-content/uploads/2024/11/IntraVic-May-2022.pdf"
+                    }
+                ]
+            },
+            {
+                id: "fj",
+                name: "Fiji",
+                subRegion: "Oceania",
+                regionKey: "oceania",
+                coords: [179.3670, -16.4332],
+                resources: [
+                    {
+                        type: "Catholic Parish Homily",
+                        format: "News Report",
+                        citation: "Tuilevuka, N. (2024, January 1). Social media 'kills family life' [Reporting sermon by Father Carlo Jung Euikyun, Labasa Holy Family Parish]. The Fiji Times.",
+                        url: "https://www.fijitimes.com.fj/social-media-kills-family-life/"
+                    }
+                ]
+            },
+            {
+                id: "nz",
+                name: "New Zealand",
+                subRegion: "Oceania",
+                regionKey: "oceania",
+                coords: [174.7762, -41.2865],
+                resources: [
+                    {
+                        type: "Reformed Magazine",
+                        format: "Journal Issue",
+                        citation: "Faith in Focus. (2026, October). When digital habits take control. Faith in Focus, 53(9).",
+                        url: "https://faithinfocus.org.nz/wp-content/uploads/2026/11/FnF-October-web.pdf"
+                    },
+                    {
+                        type: "Youth Ministry",
+                        format: "Article",
+                        citation: "GodTalk NZ. (2024, June 10). Teen mental illness – an affirmation of the need for Christian youth ministry.",
+                        url: "https://godtalk.nz/christianyouthministryisneeded/"
+                    },
+                    {
+                        type: "Christian Parenting",
+                        format: "Article",
+                        citation: "The Daily Examiner. (2025, May 24). Why Christian parents should think twice about iPhones.",
+                        url: "https://thedailyexaminer.co.nz/why-christian-parents-should-think-twice-about-iphones/"
+                    }
+                ]
+            }
+        ];
+
+        // Regional camera view presets: [longitude, latitude, zoomScale]
+        const REGION_VIEWS = {
+            world:   { center: [12, 18], scale: 1 },
+            usa:     { center: [-96, 38], scale: 3.8 },
+            latam:   { center: [-72, -12], scale: 2.3 },
+            europe:  { center: [15, 50], scale: 3.5 },
+            mea:     { center: [24, 8], scale: 2.1 },
+            asia:    { center: [106, 20], scale: 2.4 },
+            oceania: { center: [156, -28], scale: 3.1 }
+        };
+
+        // Application State
+        let activePinId = "us-tx"; // Default highlighted pin on load
+        let currentZoomTransform = d3.zoomIdentity;
+        let svg, mapGroup, pinsGroup, projection, zoomBehavior;
+        let mapWidth = 850;
+        let mapHeight = 560;
+
+        /**
+         * Determine a tailored action label based on resource format
+         */
+        function getActionLabel(formatStr = "") {
+            const f = formatStr.toLowerCase();
+            if (f.includes("video")) return "Watch Video Online";
+            if (f.includes("podcast")) return "Listen to Podcast";
+            if (f.includes("book")) return "View Book Online";
+            if (f.includes("study") || f.includes("journal") || f.includes("theology")) return "Read Publication Online";
+            if (f.includes("sermon") || f.includes("homily") || f.includes("khutbah")) return "Open Sermon / Message";
+            return "Open Online Resource";
+        }
+
+        /**
+         * Render the right-hand detail panel for the currently selected pin
+         */
+        function renderDetailsPanel(pin) {
+            const panel = document.getElementById("detailsPanel");
+            if (!pin) return;
+
+            const cardsHtml = pin.resources.map((res, idx) => {
+                const safeCit = escapeHtml(res.citation);
+                const safeUrl = res.url ? escapeHtml(res.url) : "";
+                const actionLabel = escapeHtml(getActionLabel(res.format));
+                const noteHtml = res.note
+                    ? `<p class="text-xs text-slate-500 mt-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/70">${escapeHtml(res.note)}</p>`
+                    : "";
+
+                const directUrlRow = safeUrl
+                    ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="mt-2 block text-[11px] text-sky-700 hover:text-sky-900 underline break-all font-medium">
+                        ${safeUrl}
+                       </a>`
+                    : "";
+
+                const linkBtn = safeUrl
+                    ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 shadow-2xs transition">
+                        <span>${actionLabel}</span>
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                        </svg>
+                       </a>`
+                    : `<span class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-500">Print Edition</span>`;
+
+                return `
+                    <article class="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-red-300 transition">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
+                                ${escapeHtml(res.type)}
+                            </span>
+                            <span class="text-[11px] font-medium text-slate-500">
+                                ${escapeHtml(res.format)}
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-[13px] text-slate-800 leading-relaxed select-text">
+                            ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="hover:text-red-700 transition">${safeCit}</a>` : safeCit}
+                        </p>
+                        ${noteHtml}
+                        ${directUrlRow}
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                            ${linkBtn}
+                            <button type="button" data-copy-idx="${idx}" class="copy-cit-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                                Copy APA
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+
+            panel.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-gradient-to-br from-red-600 to-red-700 text-white shadow-sm">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-[11px] uppercase tracking-wider font-semibold text-red-100">${escapeHtml(pin.subRegion)}</p>
+                            <h2 class="text-lg font-bold leading-tight mt-0.5">${escapeHtml(pin.name)}</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-xs shrink-0">
+                            ${pin.resources.length} ${pin.resources.length === 1 ? "Source" : "Sources"}
+                        </span>
+                    </div>
+                </div>
+                <div class="space-y-2.5">
+                    ${cardsHtml}
+                </div>
+            `;
+
+            // Attach copy listeners
+            panel.querySelectorAll(".copy-cit-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const idx = Number(btn.getAttribute("data-copy-idx"));
+                    const targetRes = pin.resources[idx];
+                    if (targetRes) {
+                        const fullCitation = targetRes.url && !targetRes.citation.includes("http")
+                            ? `${targetRes.citation} ${targetRes.url}`
+                            : targetRes.citation;
+                        copyTextToClipboard(fullCitation, "APA 7 citation copied!");
+                    }
+                });
+            });
+        }
+
+        /**
+         * Render searchable directory list of all locations
+         */
+        function renderDirectoryList(filterQuery = "") {
+            const listEl = document.getElementById("directoryPanel");
+            const q = filterQuery.trim().toLowerCase();
+
+            const filtered = LOCATION_PINS.filter(loc => {
+                if (!q) return true;
+                const matchLoc = loc.name.toLowerCase().includes(q) || loc.subRegion.toLowerCase().includes(q);
+                const matchAuthor = loc.resources.some(r => r.citation.toLowerCase().includes(q));
+                return matchLoc || matchAuthor;
+            }).sort((a, b) => a.name.localeCompare(b.name));
+
+            document.getElementById("directoryCount").textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 px-4 text-slate-500 text-xs">
+                        No countries, states, or authors matched "<strong>${escapeHtml(filterQuery)}</strong>".
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(loc => {
+                const isSelected = loc.id === activePinId;
+                return `
+                    <button type="button" data-loc-id="${loc.id}" class="dir-item-btn w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+                        isSelected
+                            ? "bg-red-50 border-red-300 text-red-950"
+                            : "bg-white border-slate-200/80 hover:bg-slate-50 text-slate-800"
+                    }">
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-semibold truncate">${escapeHtml(loc.name)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(loc.subRegion)}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                            isSelected ? "bg-red-600 text-white" : "bg-slate-100 text-slate-600"
+                        }">
+                            ${loc.resources.length}
+                        </span>
+                    </button>
+                `;
+            }).join("");
+
+            listEl.querySelectorAll(".dir-item-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const id = btn.getAttribute("data-loc-id");
+                    selectLocationById(id, true);
+                });
+            });
+        }
+
+        /**
+         * Switch between "Selected Pin" and "All Locations" sidebar tabs
+         */
+        function switchSidebarTab(mode) {
+            const tabDetailsBtn = document.getElementById("tabDetailsBtn");
+            const tabDirectoryBtn = document.getElementById("tabDirectoryBtn");
+            const detailsPanel = document.getElementById("detailsPanel");
+            const directoryPanel = document.getElementById("directoryPanel");
+
+            if (mode === "details") {
+                detailsPanel.classList.remove("hidden");
+                directoryPanel.classList.add("hidden");
+                tabDetailsBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition";
+                tabDirectoryBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
+            } else {
+                detailsPanel.classList.add("hidden");
+                directoryPanel.classList.remove("hidden");
+                tabDirectoryBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition";
+                tabDetailsBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
+            }
+        }
+
+        /**
+         * Select a pin by ID, update UI, and optionally pan/zoom smoothly toward the pin
+         */
+        function selectLocationById(id, shouldFlyTo = false) {
+            const target = LOCATION_PINS.find(p => p.id === id);
+            if (!target) return;
+
+            activePinId = id;
+            renderDetailsPanel(target);
+            renderDirectoryList(document.getElementById("locationSearch").value);
+            switchSidebarTab("details");
+            updatePinVisualState();
+
+            if (shouldFlyTo && svg && projection && zoomBehavior) {
+                const [x, y] = projection(target.coords);
+                const targetScale = Math.max(currentZoomTransform.k, target.regionKey === "usa" ? 4.2 : 2.8);
+                const tx = mapWidth / 2 - x * targetScale;
+                const ty = mapHeight / 2 - y * targetScale;
+
+                svg.transition()
+                    .duration(650)
+                    .call(zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(targetScale));
+            }
+        }
+
+        /**
+         * Highlight active pin & adjust pin sizes inversely to zoom level so overlapping clusters separate cleanly
+         */
+        function updatePinVisualState() {
+            if (!pinsGroup) return;
+            const invScale = 1 / Math.pow(currentZoomTransform.k, 0.78);
+
+            pinsGroup.selectAll(".map-pin-group")
+                .classed("active-pin", d => d.id === activePinId)
+                .attr("transform", d => {
+                    const [x, y] = projection(d.coords);
+                    return `translate(${x}, ${y}) scale(${invScale})`;
+                });
+
+            // Static double-halo ring centered directly on the active pin head (0, -14.2) with zero drift
+            pinsGroup.selectAll(".pin-halo").remove();
+            pinsGroup.selectAll(".map-pin-group")
+                .filter(d => d.id === activePinId)
+                .insert("circle", ":first-child")
+                .attr("class", "pin-halo")
+                .attr("cx", 0)
+                .attr("cy", -14.2)
+                .attr("r", 13.5)
+                .attr("fill", "rgba(220, 38, 38, 0.22)")
+                .attr("stroke", "#b91c1c")
+                .attr("stroke-width", 1.5);
+        }
+
+        /**
+         * Highlight active region quick-zoom button
+         */
+        function setActiveRegionButton(regionKey) {
+            document.querySelectorAll(".region-btn").forEach(btn => {
+                const isMatch = btn.getAttribute("data-region") === regionKey;
+                btn.className = isMatch
+                    ? "region-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white shadow-sm transition shrink-0"
+                    : "region-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition shrink-0";
+            });
+        }
+
+        /**
+         * Smoothly zoom to a named region preset
+         */
+        function zoomToRegion(regionKey) {
+            const preset = REGION_VIEWS[regionKey] || REGION_VIEWS.world;
+            setActiveRegionButton(regionKey);
+
+            if (!svg || !projection || !zoomBehavior) return;
+
+            if (regionKey === "world") {
+                svg.transition()
+                    .duration(650)
+                    .call(zoomBehavior.transform, d3.zoomIdentity);
+                return;
+            }
+
+            const [x, y] = projection(preset.center);
+            const k = preset.scale;
+            const tx = mapWidth / 2 - x * k;
+            const ty = mapHeight / 2 - y * k;
+
+            svg.transition()
+                .duration(650)
+                .call(zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
+        }
+
+        /**
+         * Escape special HTML characters to prevent injection in dynamic templates
+         */
+        function escapeHtml(str = "") {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        /**
+         * Display brief confirmation toast at bottom of viewport
+         */
+        let toastTimer = null;
+        function showToast(message) {
+            const box = document.getElementById("toastBox");
+            const msgEl = document.getElementById("toastMessage");
+            if (!box || !msgEl) return;
+
+            msgEl.textContent = message;
+            box.classList.remove("opacity-0", "translate-y-2");
+            box.classList.add("opacity-100", "translate-y-0");
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove("opacity-100", "translate-y-0");
+                box.classList.add("opacity-0", "translate-y-2");
+            }, 2200);
+        }
+
+        /**
+         * Copy text to clipboard using iframe-safe document.execCommand('copy')
+         */
+        function copyTextToClipboard(text, successMsg = "Copied to clipboard!") {
+            try {
+                const textarea = document.createElement("textarea");
+                textarea.value = text;
+                textarea.setAttribute("readonly", "");
+                textarea.style.position = "fixed";
+                textarea.style.top = "-9999px";
+                textarea.style.opacity = "0";
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                document.execCommand("copy");
+                document.body.removeChild(textarea);
+                showToast(successMsg);
+            } catch (err) {
+                console.error("Clipboard copy failed:", err);
+                showToast("Unable to copy automatically.");
+            }
+        }
+
+        /**
+         * Build and render the D3 vector world + U.S. states map and interactive pins
+         */
+        async function initMap() {
+            const container = document.getElementById("mapContainer");
+            const loader = document.getElementById("mapLoader");
+            const tooltip = document.getElementById("mapTooltip");
+            const tooltipTitle = document.getElementById("tooltipTitle");
+            const tooltipSub = document.getElementById("tooltipSub");
+
+            const rect = container.getBoundingClientRect();
+            mapWidth = Math.max(rect.width || 800, 320);
+            mapHeight = Math.max(rect.height || 520, 360);
+
+            svg = d3.select(container)
+                .append("svg")
+                .attr("class", "w-full h-full block touch-none")
+                .attr("viewBox", `0 0 ${mapWidth} ${mapHeight}`)
+                .attr("preserveAspectRatio", "xMidYMid meet");
+
+            projection = d3.geoNaturalEarth1()
+                .fitExtent([[16, 20], [mapWidth - 16, mapHeight - 20]], { type: "Sphere" });
+
+            const pathGenerator = d3.geoPath().projection(projection);
+
+            const viewportGroup = svg.append("g").attr("class", "viewport-group");
+            mapGroup = viewportGroup.append("g").attr("class", "geography-layer");
+            pinsGroup = viewportGroup.append("g").attr("class", "pins-layer");
+
+            // Subtle graticule lines
+            const graticule = d3.geoGraticule10();
+            mapGroup.append("path")
+                .datum(graticule)
+                .attr("class", "graticule-path")
+                .attr("d", pathGenerator)
+                .attr("fill", "none")
+                .attr("stroke", "rgba(255, 255, 255, 0.35)")
+                .attr("stroke-width", 0.5);
+
+            // Configure smooth zoom and pan
+            zoomBehavior = d3.zoom()
+                .scaleExtent([1, 12])
+                .on("zoom", (event) => {
+                    currentZoomTransform = event.transform;
+                    viewportGroup.attr("transform", currentZoomTransform);
+                    updatePinVisualState();
+                });
+
+            svg.call(zoomBehavior);
+
+            try {
+                // Load world countries and U.S. state boundaries in parallel
+                const [worldTopo, usStatesTopo] = await Promise.all([
+                    d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"),
+                    d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").catch(() => null)
+                ]);
+
+                if (worldTopo && worldTopo.objects && worldTopo.objects.countries) {
+                    const countriesGeo = topojson.feature(worldTopo, worldTopo.objects.countries);
+                    mapGroup.selectAll(".country-path")
+                        .data(countriesGeo.features)
+                        .enter()
+                        .append("path")
+                        .attr("class", "country-path")
+                        .attr("d", pathGenerator)
+                        .attr("fill", "#f5ebd6")
+                        .attr("stroke", "#b8b0a0")
+                        .attr("stroke-width", 0.55)
+                        .attr("vector-effect", "non-scaling-stroke");
+                }
+
+                if (usStatesTopo && usStatesTopo.objects && usStatesTopo.objects.states) {
+                    const statesMesh = topojson.mesh(usStatesTopo, usStatesTopo.objects.states, (a, b) => a !== b);
+                    mapGroup.append("path")
+                        .datum(statesMesh)
+                        .attr("class", "us-states-mesh")
+                        .attr("d", pathGenerator)
+                        .attr("fill", "none")
+                        .attr("stroke", "#c2b9a7")
+                        .attr("stroke-width", 0.45)
+                        .attr("stroke-dasharray", "1.5,1")
+                        .attr("vector-effect", "non-scaling-stroke");
+                }
+            } catch (err) {
+                console.error("Map boundary load warning:", err);
+            } finally {
+                if (loader) loader.classList.add("hidden");
+            }
+
+            // Render clickable teardrop pins
+            const pinNodes = pinsGroup.selectAll(".map-pin-group")
+                .data(LOCATION_PINS, d => d.id)
+                .enter()
+                .append("g")
+                .attr("class", "map-pin-group")
+                .attr("role", "button")
+                .attr("tabindex", "0")
+                .attr("aria-label", d => `${d.name}: ${d.resources.length} resources`);
+
+            // Teardrop pin silhouette (tip anchored at 0,0; head centered at 0,-14.2)
+            pinNodes.append("path")
+                .attr("class", "map-pin-shape")
+                .attr("d", "M 0 0 C -3.5 -5.5 -8.5 -9.5 -8.5 -14.2 A 8.5 8.5 0 1 1 8.5 -14.2 C 8.5 -9.5 3.5 -5.5 0 0 Z")
+                .attr("fill", "#dc2626")
+                .attr("stroke", "#ffffff")
+                .attr("stroke-width", 1.25);
+
+            // Inner white center dot
+            pinNodes.append("circle")
+                .attr("cx", 0)
+                .attr("cy", -14.2)
+                .attr("r", 3.2)
+                .attr("fill", "#ffffff")
+                .attr("pointer-events", "none");
+
+            // Hover & click interactions
+            pinNodes
+                .on("mouseenter", function (event, d) {
+                    tooltipTitle.textContent = d.name;
+                    tooltipSub.textContent = `${d.subRegion} • ${d.resources.length} ${d.resources.length === 1 ? "source" : "sources"}`;
+                    tooltip.classList.remove("hidden");
+                })
+                .on("mousemove", function (event) {
+                    const [mx, my] = d3.pointer(event, container);
+                    const leftPos = Math.min(Math.max(mx + 14, 10), mapWidth - 220);
+                    const topPos = Math.max(my - 42, 10);
+                    tooltip.style.left = `${leftPos}px`;
+                    tooltip.style.top = `${topPos}px`;
+                })
+                .on("mouseleave", function () {
+                    tooltip.classList.add("hidden");
+                })
+                .on("click", function (event, d) {
+                    event.stopPropagation();
+                    tooltip.classList.add("hidden");
+                    selectLocationById(d.id, false);
+                })
+                .on("keydown", function (event, d) {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        selectLocationById(d.id, true);
+                    }
+                });
+
+            updatePinVisualState();
+
+            // Responsive resize handler
+            window.addEventListener("resize", () => {
+                const newRect = container.getBoundingClientRect();
+                if (!newRect.width || !newRect.height) return;
+                mapWidth = newRect.width;
+                mapHeight = newRect.height;
+
+                svg.attr("viewBox", `0 0 ${mapWidth} ${mapHeight}`);
+                projection.fitExtent([[16, 20], [mapWidth - 16, mapHeight - 20]], { type: "Sphere" });
+
+                const updatedPath = d3.geoPath().projection(projection);
+                mapGroup.selectAll("path").attr("d", updatedPath);
+                updatePinVisualState();
+            });
+        }
+
+        /**
+         * Attach toolbar, search, zoom button, and modal event listeners
+         */
+        function bindUiEvents() {
+            // Hide Embed setup button when ?embed=true is present in URL
+            const params = new URLSearchParams(window.location.search);
+            if (params.get("embed") === "true") {
+                const embedControls = document.getElementById("embedControls");
+                if (embedControls) embedControls.classList.add("hidden");
+            }
+
+            // Summary statistics badge
+            const usCount = LOCATION_PINS.filter(p => p.regionKey === "usa").length;
+            const intlCount = LOCATION_PINS.length - usCount;
+            const totalCountries = intlCount + 1; // International countries + United States
+            const totalSources = LOCATION_PINS.reduce((acc, loc) => acc + loc.resources.length, 0);
+            document.getElementById("statsBadge").textContent =
+                `${totalCountries} Countries • ${usCount} U.S. Locations • ${totalSources} Sources`;
+
+            // Sidebar tab buttons
+            document.getElementById("tabDetailsBtn").addEventListener("click", () => switchSidebarTab("details"));
+            document.getElementById("tabDirectoryBtn").addEventListener("click", () => switchSidebarTab("directory"));
+
+            // Region quick-zoom buttons
+            document.querySelectorAll(".region-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const region = btn.getAttribute("data-region");
+                    zoomToRegion(region);
+                });
+            });
+
+            // Map zoom buttons
+            document.getElementById("zoomInBtn").addEventListener("click", () => {
+                if (svg && zoomBehavior) svg.transition().duration(300).call(zoomBehavior.scaleBy, 1.45);
+            });
+            document.getElementById("zoomOutBtn").addEventListener("click", () => {
+                if (svg && zoomBehavior) svg.transition().duration(300).call(zoomBehavior.scaleBy, 1 / 1.45);
+            });
+            document.getElementById("resetMapBtn").addEventListener("click", () => {
+                zoomToRegion("world");
+            });
+
+            // Search input filtering
+            const searchInput = document.getElementById("locationSearch");
+            const clearBtn = document.getElementById("clearSearchBtn");
+
+            searchInput.addEventListener("input", () => {
+                const val = searchInput.value;
+                clearBtn.classList.toggle("hidden", !val);
+                renderDirectoryList(val);
+                if (val.trim().length > 0) {
+                    switchSidebarTab("directory");
+                }
+                // Highlight matching pins on map while dimming non-matches
+                if (pinsGroup) {
+                    const q = val.trim().toLowerCase();
+                    pinsGroup.selectAll(".map-pin-group")
+                        .style("opacity", d => {
+                            if (!q) return 1;
+                            const matchLoc = d.name.toLowerCase().includes(q) || d.subRegion.toLowerCase().includes(q);
+                            const matchCit = d.resources.some(r => r.citation.toLowerCase().includes(q));
+                            return (matchLoc || matchCit) ? 1 : 0.2;
+                        });
+                }
+            });
+
+            clearBtn.addEventListener("click", () => {
+                searchInput.value = "";
+                clearBtn.classList.add("hidden");
+                renderDirectoryList("");
+                if (pinsGroup) {
+                    pinsGroup.selectAll(".map-pin-group").style("opacity", 1);
+                }
+                searchInput.focus();
+            });
+
+            // WordPress Embed Modal
+            const wpModal = document.getElementById("wpModal");
+            document.getElementById("openWpModalBtn").addEventListener("click", () => {
+                wpModal.classList.remove("hidden");
+            });
+            document.getElementById("closeWpModalBtn").addEventListener("click", () => {
+                wpModal.classList.add("hidden");
+            });
+            wpModal.addEventListener("click", (e) => {
+                if (e.target === wpModal) wpModal.classList.add("hidden");
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && !wpModal.classList.contains("hidden")) {
+                    wpModal.classList.add("hidden");
+                }
+            });
+
+            // Copy iframe snippet button
+            document.getElementById("copyIframeBtn").addEventListener("click", () => {
+                const snippet = document.getElementById("iframeCodeBlock").textContent;
+                copyTextToClipboard(snippet, "WordPress iframe snippet copied!");
+            });
+        }
+
+        /**
+         * Initialize application on window load
+         */
+        window.onload = function () {
+            bindUiEvents();
+            const initialPin = LOCATION_PINS.find(p => p.id === activePinId) || LOCATION_PINS[0];
+            renderDetailsPanel(initialPin);
+            renderDirectoryList("");
+            initMap();
+        };
+    </script>
+</body>
+</html>
