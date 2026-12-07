@@ -74,6 +74,7 @@
         href.includes('static_electricity_simulator.html') ||
         href.includes('cvc_word_lab.html') ||
         href.includes('bcc-cbis15-ch18-helpdesk') ||
+        href.includes('mis-ch5-packet-sim') ||
         href.includes('hosted.app') ||
         href.includes('web.app') ||
         href.includes('ai.studio')
