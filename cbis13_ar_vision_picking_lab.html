@@ -9,7 +9,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         body {
@@ -808,17 +807,33 @@
                 }
             }
 
+            const ga4Tracker = window.createLabGa4Tracker
+                ? window.createLabGa4Tracker({
+                    courseName: 'CBIS 13',
+                    labName: 'AR Vision Picking Lab',
+                    labMode: 'standard',
+                    completeStorageKey: 'ga4_lab_complete_v1_cbis13_ar_vision_picking'
+                })
+                : null;
+
             function finishOrder() {
                 isOrderActive = false;
                 clearInterval(timerInterval);
                 
                 completedScenarios[currentScenarioKey] = true;
+                const completedCount = Object.values(completedScenarios).filter(Boolean).length;
+                if (ga4Tracker) {
+                    ga4Tracker.progress('scenario_' + currentScenarioKey, completedCount);
+                }
                 
                 if (completedScenarios.warehouse && completedScenarios.hardware && completedScenarios.healthcare) {
                     const certIcon = document.getElementById('cert-icon-indicator');
                     if (certIcon && certIcon.classList.contains('ph-lock-key')) {
                         certIcon.className = "ph ph-certificate mr-2 animate-bounce";
                         tabCertificateBtn.className = "px-4 py-3 bg-indigo-700 text-indigo-200 hover:bg-indigo-600 hover:text-white font-bold rounded-t-lg focus:outline-none transition-colors shadow-[0_-4px_10px_rgba(16,185,129,0.4)]";
+                    }
+                    if (ga4Tracker) {
+                        ga4Tracker.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
                     }
                 }
 
@@ -1037,6 +1052,10 @@
                 
                 document.getElementById('cert-form').style.display = 'none';
                 certDisplay.classList.remove('hidden');
+                if (ga4Tracker) {
+                    ga4Tracker.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+                    ga4Tracker.certificateDownload({ levelNumber: 3 });
+                }
             }
 
             // --- Modal Functions ---

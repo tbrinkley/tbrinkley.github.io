@@ -16,7 +16,6 @@
   <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
 </head>
 <body class="bg-slate-100">
@@ -123,6 +122,19 @@
       const [phase, setPhase] = useState('neutral'); // neutral, moving_to_rub, rubbing, charged
       const [rubProgress, setRubProgress] = useState(0);
       const rubTimeoutRef = useRef(null);
+      const ga4TrackerRef = useRef(null);
+      const ga4MilestonesRef = useRef(new Set());
+
+      useEffect(() => {
+        if (!ga4TrackerRef.current && window.createLabGa4Tracker) {
+          ga4TrackerRef.current = window.createLabGa4Tracker({
+            courseName: 'Sandbox',
+            labName: 'Static Electricity Simulator',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_static_electricity'
+          });
+        }
+      }, []);
 
       const rubBalloon = () => {
         if (rubTimeoutRef.current) clearTimeout(rubTimeoutRef.current);
@@ -167,6 +179,24 @@
         }
         return () => clearInterval(interval);
       }, [phase]);
+
+      useEffect(() => {
+        const tracker = ga4TrackerRef.current;
+        if (!tracker) return;
+        const milestones = ga4MilestonesRef.current;
+        const mark = (key) => {
+          if (!milestones.has(key)) {
+            milestones.add(key);
+            tracker.progress(key, milestones.size);
+          }
+        };
+        if (phase === 'rubbing') mark('rub_started');
+        if (phase === 'charged') mark('charged_state');
+        if (activeTab === 'info') mark('beyond_static_info');
+        if (milestones.size >= 3) {
+          tracker.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+        }
+      }, [phase, activeTab]);
 
       // --- Calculate Dynamic Positions ---
       let bx = 450;

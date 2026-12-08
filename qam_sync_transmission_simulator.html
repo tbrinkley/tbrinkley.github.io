@@ -16,7 +16,6 @@
   <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
 </head>
 <body class="bg-slate-100">
@@ -162,6 +161,25 @@
       const exploreCanvasRef = useRef(null);
       const gridCanvasRef = useRef(null);
       const waveCanvasRef = useRef(null);
+      const ga4TrackerRef = useRef(null);
+
+      useEffect(() => {
+        if (!ga4TrackerRef.current && window.createLabGa4Tracker) {
+          ga4TrackerRef.current = window.createLabGa4Tracker({
+            courseName: 'CBIS 15',
+            labName: 'QAM Sync & Transmission Simulator',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_cbis15_qam_sync'
+          });
+        }
+      }, []);
+
+      const getSyncScoreArgs = () => {
+        const n = gameSymbols.length;
+        const maxPoints = n > 0 ? (100 * n + 10 * n * (n - 1)) : 100;
+        const earned = n > 0 && finalScore > 0 ? finalScore : maxPoints;
+        return { earned, maxPoints, levelNumber: 3 };
+      };
       
       const mathTopRef = useRef(null);
       const mathMidRef = useRef(null);
@@ -252,6 +270,7 @@
           setActiveSymbol(null);
           setStatus('Transmission Complete');
           setIsMathUnlocked(true);
+          if (ga4TrackerRef.current) ga4TrackerRef.current.progress('tab2_qam', 2);
           silenceAudio();
         }
       };
@@ -319,6 +338,7 @@
               setFinalScore(newScore);
               setGameActive(false);
               setIsMathUnlocked(true);
+              if (ga4TrackerRef.current) ga4TrackerRef.current.progress('tab2_qam', 2);
               silenceAudio();
             }, 800);
           }
@@ -370,7 +390,12 @@
             if (diff < 2) localLock = Math.min(100, localLock + 1);
             else localLock = Math.max(0, localLock - 2);
             
-            if (localLock >= 100 && !localLocked) { localLocked = true; setIsPhaseLocked(true); setIsUnlocked(true); } 
+            if (localLock >= 100 && !localLocked) {
+              localLocked = true;
+              setIsPhaseLocked(true);
+              setIsUnlocked(true);
+              if (ga4TrackerRef.current) ga4TrackerRef.current.progress('tab1_sync', 1);
+            } 
             else if (localLock < 100 && localLocked) { localLocked = false; setIsPhaseLocked(false); }
             setLockProgress(localLock);
 
@@ -789,7 +814,7 @@
                     <strong>Notice the Result:</strong> The mathematical average of the multiplied wave directly equals the hidden coordinate! <br/><br/>This allows the receiver chip to map the exact dots purely through electrical voltage.
                   </div>
                   
-                  <button onClick={() => { setActiveTab('CLAIM'); silenceAudio(); }} className="mt-6 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-lg shadow-md flex items-center justify-center">
+                  <button onClick={() => { if (ga4TrackerRef.current) { ga4TrackerRef.current.progress('tab3_math', 3); ga4TrackerRef.current.complete(getSyncScoreArgs()); } setActiveTab('CLAIM'); silenceAudio(); }} className="mt-6 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-lg shadow-md flex items-center justify-center">
                     <FileSignature className="w-5 h-5 mr-2" /> Proceed to Certification
                   </button>
                 </div>
@@ -828,7 +853,7 @@
                     <h2 className="text-2xl font-black text-slate-800">Register Certification</h2>
                     <p className="text-slate-500 mt-2 text-sm">Enter your name exactly as it should appear on your official digital certificate.</p>
                   </div>
-                  <form onSubmit={(e) => { e.preventDefault(); if (studentName.trim().length > 0) { setCertUnlocked(true); setActiveTab('CERT'); } }}>
+                  <form onSubmit={(e) => { e.preventDefault(); if (studentName.trim().length > 0) { setCertUnlocked(true); if (ga4TrackerRef.current) { ga4TrackerRef.current.complete(getSyncScoreArgs()); ga4TrackerRef.current.certificateDownload({ levelNumber: 3 }); } setActiveTab('CERT'); } }}>
                     <div className="mb-6">
                       <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Official Learner Name</label>
                       <input type="text" value={studentName} onChange={(e) => setStudentName(e.target.value)} className="w-full border-2 border-slate-200 rounded-lg p-4 text-xl font-bold text-slate-800 focus:border-orange-500 outline-none" required />

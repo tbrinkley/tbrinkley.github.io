@@ -2505,7 +2505,6 @@
     }
   </style>
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
 </head>
 <body>
@@ -6571,9 +6570,19 @@
       dom.btnShowMandate.hidden = !state.mandateOverlayDismissed;
     }
 
+    const ga4Tracker = window.createLabGa4Tracker
+      ? window.createLabGa4Tracker({
+          courseName: 'CBIS 15',
+          labName: 'UPTIME ZERO (Ch. 16)',
+          labMode: 'standard',
+          completeStorageKey: 'ga4_lab_complete_v1_cbis15_uptime_zero'
+        })
+      : null;
+
     function selectTrack(trackId) {
       const track = TRACKS.find((t) => t.id === trackId);
       if (!track) return;
+      if (ga4Tracker) ga4Tracker.progress('level_1_track', 1);
       clearAllRunTimers();
       state.blackoutUntilSimSec = 0;
       state.dustUntilSimSec = 0;
@@ -7695,6 +7704,7 @@
 
     function startFiveYearSimulation() {
       state.level = 3;
+      if (ga4Tracker) ga4Tracker.progress('level_2_build', 2);
       state.simRunning = true;
       state.simPaused = false;
       state.simElapsedSec = 0;
@@ -8162,6 +8172,14 @@
       state.simRunning = false;
       state.simPaused = false;
       state.level = 4;
+      if (ga4Tracker) {
+        const finalScore = computeFinalScore100();
+        ga4Tracker.progress('level_3_simulation', 3);
+        ga4Tracker.complete({
+          scorePercent: finalScore.total,
+          levelNumber: 4
+        });
+      }
       RetroAudio.stopServerHum();
       RetroAudio.sfx.victoryJingle();
 
@@ -8492,6 +8510,9 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        if (ga4Tracker) {
+          ga4Tracker.certificateDownload({ levelNumber: 4 });
+        }
         RetroAudio.sfx.deployChime();
       } catch (err) {
         showNoticeModal(

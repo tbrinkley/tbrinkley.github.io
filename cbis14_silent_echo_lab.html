@@ -9,7 +9,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         body {
@@ -393,6 +392,14 @@
         obj3: false
     };
     let clockInterval = null;
+    const ga4Tracker = window.createLabGa4Tracker
+        ? window.createLabGa4Tracker({
+            courseName: 'CBIS 14',
+            labName: 'The Silent Echo',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_cbis14_silent_echo'
+        })
+        : null;
 
     function completeObjective(num) {
         if (completed['obj' + num]) return;
@@ -401,6 +408,8 @@
         el.innerHTML = '&#9745; ' + el.innerText.substring(2);
         el.classList.remove('text-slate-500');
         el.classList.add('text-green-400', 'font-bold');
+        const completedCount = [completed.obj1, completed.obj2, completed.obj3].filter(Boolean).length;
+        if (ga4Tracker) ga4Tracker.progress('obj_' + num, completedCount);
         checkOverallCompletion();
     }
 
@@ -410,6 +419,7 @@
             authBtn.disabled = false;
             authBtn.innerHTML = '2. Verification &#128275;';
             authBtn.classList.add('animate-pulse'); // Draw attention
+            if (ga4Tracker) ga4Tracker.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
         }
     }
 
@@ -446,6 +456,10 @@
         certBtn.disabled = false;
         certBtn.innerHTML = '3. Report &#128275;';
         switchTab('cert');
+        if (ga4Tracker) {
+            ga4Tracker.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+            ga4Tracker.certificateDownload({ levelNumber: 3 });
+        }
         
         // Start live clock update (clear any previous interval first)
         if (clockInterval) clearInterval(clockInterval);

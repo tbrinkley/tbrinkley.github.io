@@ -7,7 +7,6 @@
     <meta name="description" content="Interactive CBIS 14 Open Source Intelligence (OSINT) lab for Barstow Community College: correlate public records, satellite terrain, and GPS coordinates to pinpoint the Victor Valley High-Speed Rail station.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2339ff14' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cline x1='12' y1='2' x2='12' y2='6'/%3E%3Cline x1='12' y1='18' x2='12' y2='22'/%3E%3Cline x1='2' y1='12' x2='6' y2='12'/%3E%3Cline x1='18' y1='12' x2='22' y2='12'/%3E%3C/svg%3E">
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         :root {
@@ -888,6 +887,14 @@
         let maxUnlockedPhase = 0;
         let isEasyMode = true; // Set default to TRUE
         let clickedIntel = new Set();
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'CBIS 14',
+                labName: 'Operation High Desert Link',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_cbis14_osint_hdl'
+            })
+            : null;
         
         // --- PRELOAD IMAGES ---
         window.onload = function() {
@@ -984,6 +991,7 @@
 
         function checkPhase1Completion() {
             if (clickedIntel.size >= 2) {
+                if (ga4Tracker) ga4Tracker.progress('phase_1', 1);
                 nextPhase(1);
                 nextPhase(2);
             } else {
@@ -994,6 +1002,7 @@
         // --- PHASE 2 LOGIC ---
         function checkGatekeeper(answer) {
             if (answer === 'north') {
+                if (ga4Tracker) ga4Tracker.progress('phase_2', 2);
                 nextPhase(3);
             } else {
                 showError('gatekeeper-error');
@@ -1052,6 +1061,7 @@
             }
 
             if (lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon) {
+                if (ga4Tracker) ga4Tracker.progress('phase_3', 3);
                 nextPhase(4);
             } else {
                 let msg = "OFF TARGET";
@@ -1102,6 +1112,10 @@
         }
 
         function confirmMatch() {
+            if (ga4Tracker) {
+                ga4Tracker.progress('phase_4', 4);
+                ga4Tracker.complete({ earned: 4, maxPoints: 4, levelNumber: 4 });
+            }
             const anim = document.getElementById('success-animation');
             anim.style.display = 'flex';
             
@@ -1130,6 +1144,10 @@
                 hour: '2-digit', minute: '2-digit', second: '2-digit' 
             });
             
+            if (ga4Tracker) {
+                ga4Tracker.complete({ earned: 4, maxPoints: 4, levelNumber: 4 });
+                ga4Tracker.certificateDownload({ levelNumber: 4 });
+            }
             nextPhase(6);
         }
 

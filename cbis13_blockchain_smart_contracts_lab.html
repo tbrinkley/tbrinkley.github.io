@@ -11,7 +11,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
 
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     
     <style>
@@ -865,7 +864,27 @@
             }
         }
 
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'CBIS 13',
+                labName: 'Blockchain & Smart Contracts Lab',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_cbis13_blockchain'
+            })
+            : null;
+
         function checkCompletion() {
+            const domains = ['logistics', 'health', 'mfg', 'bitcoin'];
+            const completedKeys = [];
+            domains.forEach(d => {
+                if (state[d].tradCompleted) completedKeys.push(d + '_trad');
+                if (state[d].smartCompleted) completedKeys.push(d + '_smart');
+            });
+            if (ga4Tracker) {
+                completedKeys.forEach(key => {
+                    ga4Tracker.progress(key, completedKeys.length);
+                });
+            }
             if (state.logistics.tradCompleted && state.logistics.smartCompleted && 
                 state.health.tradCompleted && state.health.smartCompleted && 
                 state.mfg.tradCompleted && state.mfg.smartCompleted &&
@@ -875,6 +894,9 @@
                 certBtn.classList.add('bg-emerald-900/40', 'text-emerald-300', 'border-emerald-500', 'shadow-[0_0_15px_rgba(52,211,153,0.5)]', 'animate-[pulse_2s_infinite]');
                 certBtn.innerHTML = '<span class="relative z-10 drop-shadow-[0_0_5px_rgba(52,211,153,0.8)] tracking-wide"><i class="fa-solid fa-award mr-2"></i> 5: Certification (Unlocked)</span>';
                 certBtn.onclick = () => switchTab('cert');
+                if (ga4Tracker) {
+                    ga4Tracker.complete({ earned: 8, maxPoints: 8, levelNumber: 8 });
+                }
             }
         }
 
@@ -896,6 +918,10 @@
             document.getElementById('cert-display-area').classList.add('block-anim');
             
             document.getElementById('cert-tab-btn').classList.remove('animate-[pulse_2s_infinite]');
+            if (ga4Tracker) {
+                ga4Tracker.complete({ earned: 8, maxPoints: 8, levelNumber: 8 });
+                ga4Tracker.certificateDownload({ levelNumber: 8 });
+            }
         }
 
         // Initialize simulation

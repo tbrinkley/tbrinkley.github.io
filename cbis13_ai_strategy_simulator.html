@@ -9,7 +9,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Orbitron:wght@500;700;900&display=swap');
@@ -541,6 +540,15 @@
             document.getElementById('m1-tokens').innerText = 2 - state.m1Selections.length;
         }
 
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'CBIS 13',
+                labName: 'AI Strategy Simulator',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_cbis13_ai_strategy'
+            })
+            : null;
+
         function evaluateM1() {
             const feedback = document.getElementById('m1-feedback');
             const btnDeploy = document.getElementById('btn-deploy-m1');
@@ -556,6 +564,7 @@
                 btnDeploy.style.display = 'none';
                 btnNext.style.display = 'inline-flex';
                 state.completed[1] = true;
+                if (ga4Tracker) ga4Tracker.progress('crisis_1', 1);
             } else {
                 showFeedback(feedback, 'error', 'Failure. You threw more tech/data at a human problem. The software works, but the staff still doesn\'t know how to read the tickets or execute the tasks. Re-allocate.');
             }
@@ -630,6 +639,7 @@
                 btnDeploy.style.display = 'none';
                 btnNext.style.display = 'inline-flex';
                 state.completed[2] = true;
+                if (ga4Tracker) ga4Tracker.progress('crisis_2', 2);
                 
                 // Lock sliders
                 ['tech', 'people', 'process'].forEach(id => document.getElementById(`slider-${id}`).disabled = true);
@@ -671,6 +681,7 @@
                 btnDeploy.style.display = 'none';
                 btnNext.style.display = 'inline-flex';
                 state.completed[3] = true;
+                if (ga4Tracker) ga4Tracker.progress('crisis_3', 3);
             } else {
                 showFeedback(feedback, 'error', 'Logistics Failure. While Service and Marketing are important, they don\'t physically move the coats. The coats are trapped in central distribution while the blizzard hits.');
             }
@@ -712,6 +723,10 @@
                 btnDeploy.style.display = 'none';
                 btnNext.style.display = 'inline-flex';
                 state.completed[4] = true;
+                if (ga4Tracker) {
+                    ga4Tracker.progress('crisis_4', 4);
+                    ga4Tracker.complete({ earned: 4, maxPoints: 4, levelNumber: 4 });
+                }
             } else {
                 selectedLabel.classList.remove('border-slate-600');
                 selectedLabel.classList.add('border-red-500', 'bg-red-900/20');
@@ -769,6 +784,10 @@
             const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
             
             document.getElementById('certDateDisplay').innerHTML = `${dateStr}<br><span class="text-sm font-normal text-gray-600 block mt-1">${timeStr}</span>`;
+            if (ga4Tracker) {
+                ga4Tracker.complete({ earned: 4, maxPoints: 4, levelNumber: 4 });
+                ga4Tracker.certificateDownload({ levelNumber: 4 });
+            }
         }
 
         // Add event listener for Enter key on the name input

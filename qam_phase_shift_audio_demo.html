@@ -16,7 +16,6 @@
   <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
 </head>
 <body class="bg-slate-50">
@@ -73,6 +72,33 @@
       const analyserRef = useRef(null);
       const canvasRef = useRef(null);
       const animationRef = useRef(null);
+      const ga4TrackerRef = useRef(null);
+      const ga4ModesRef = useRef(new Set());
+
+      useEffect(() => {
+        if (!ga4TrackerRef.current && window.createLabGa4Tracker) {
+          ga4TrackerRef.current = window.createLabGa4Tracker({
+            courseName: 'CBIS 15',
+            labName: 'QAM Phase Shift Audio Demo',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_cbis15_qam_audio'
+          });
+        }
+      }, []);
+
+      const recordAudioMilestone = (key, forceComplete) => {
+        const tracker = ga4TrackerRef.current;
+        if (!tracker) return;
+        const modes = ga4ModesRef.current;
+        if (!modes.has(key)) {
+          modes.add(key);
+          tracker.progress(key, modes.size);
+        }
+        const allManual = modes.has('mode_I') && modes.has('mode_Q') && modes.has('mode_MIX');
+        if (forceComplete || allManual) {
+          tracker.complete({ scorePercent: 100, levelNumber: Math.max(modes.size, 3) });
+        }
+      };
 
       // Initialize Web Audio API
       const initAudio = () => {
@@ -182,6 +208,7 @@
           gainQRef.current.gain.setTargetAtTime(1, t, 0.05);
           setStatusText('Playing: Combined Mixed Wave (Notice it is louder!)');
         }
+        recordAudioMilestone('mode_' + mode, false);
       };
 
       const runSequence = async () => {
@@ -219,6 +246,7 @@
         
         stopAudio();
         setStatusText('Sequence: Complete');
+        recordAudioMilestone('sequence_complete', true);
       };
 
       // Visualizer drawing function

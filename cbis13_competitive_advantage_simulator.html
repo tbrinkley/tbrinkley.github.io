@@ -9,7 +9,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600&family=Courier+Prime&display=swap');
@@ -746,6 +745,15 @@
             document.getElementById('slider-error').classList.add('hidden');
         }
 
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'CBIS 13',
+                labName: 'Competitive Advantage Simulator',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_cbis13_competitive_advantage'
+            })
+            : null;
+
         function checkTab1() {
             const hw = parseInt(document.getElementById('slider-hw').value);
             const os = parseInt(document.getElementById('slider-os').value);
@@ -759,6 +767,7 @@
 
             // Win Condition: OS must be >= 6 (60%)
             if (os >= 6) {
+                if (ga4Tracker) ga4Tracker.progress('module_1', 1);
                 showModal('success', 'Strategy Approved', 
                     'By heavily investing in Proprietary OS Development, you are building a product that is uniquely differentiated from standard commodity hardware. This justifies a higher price point.', 
                     'Proceed to Next Module', () => unlockTab(2));
@@ -778,6 +787,7 @@
 
             // Win: 1:F, 2:T, 3:F, 4:T, 5:F
             if (!t1 && t2 && !t3 && t4 && !t5) {
+                if (ga4Tracker) ga4Tracker.progress('module_2', 2);
                 showModal('success', 'Architecture Approved', 
                     'Excellent. By relying on proprietary systems and complex custom integrations, you have created high Switching Costs. Once a company builds their workflow around your APIs and Analytics, leaving for a competitor becomes financially and technically painful.', 
                     'Proceed to Next Module', () => unlockTab(3));
@@ -842,7 +852,7 @@
 
             if (hasForkliftPrimary && hasDriverPrimary && pItems.length === 2 &&
                 hasHRSupport && hasCyberSupport && sItems.length === 2) {
-                
+                if (ga4Tracker) ga4Tracker.progress('module_3', 3);
                 showModal('success', 'Value Chain Correct', 
                     rationale, 
                     'Proceed to Next Module', () => unlockTab(4));
@@ -855,6 +865,7 @@
 
         function checkTab4(choice) {
             if (choice === 'C') {
+                if (ga4Tracker) ga4Tracker.progress('module_4', 4);
                 showModal('success', 'Leadership Approved', 
                     'Correct. The Productivity Paradox teaches us that technology alone does not equal productivity. You must align the <strong>People</strong>, the <strong>Process</strong>, and the <strong>Technology</strong>. Installing software without redesigning physical processes and training staff leads to failure.', 
                     'Proceed to Next Module', () => unlockTab(5));
@@ -875,6 +886,10 @@
             }
 
             if (inv === 'B' && hr === 'B' && pos === 'B') {
+                if (ga4Tracker) {
+                    ga4Tracker.progress('module_5', 5);
+                    ga4Tracker.complete({ earned: 5, maxPoints: 5, levelNumber: 5 });
+                }
                 showModal('success', 'Procurement Approved', 
                     'Excellent. By selecting standardized, off-the-shelf software, you minimize overhead costs. This is essential for a company whose competitive advantage is <strong>Cost Leadership</strong> (competing to be the cheapest). Bespoke software is for differentiation, not cost cutting.', 
                     'Proceed to Registration', () => unlockTab(6));
@@ -904,6 +919,11 @@
             const dateStr = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
             const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
             document.getElementById('cert-date').innerText = `${dateStr} at ${timeStr}`;
+
+            if (ga4Tracker) {
+                ga4Tracker.complete({ earned: 5, maxPoints: 5, levelNumber: 5 });
+                ga4Tracker.certificateDownload({ levelNumber: 5 });
+            }
 
             unlockTab(7);
         }

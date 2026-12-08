@@ -17,7 +17,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
 
     <script>
@@ -504,7 +503,7 @@
                     <button onclick="app.downloadCertificatePNG()" class="w-full sm:w-auto px-4 py-2 h-10 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 transition shadow flex items-center justify-center gap-2 whitespace-nowrap">
                         <i class="fas fa-image"></i> Save PNG
                     </button>
-                    <button onclick="window.print()" class="w-full sm:w-auto px-4 py-2 h-10 bg-agile-blue text-white rounded-lg font-bold hover:bg-blue-700 transition shadow flex items-center justify-center gap-2 whitespace-nowrap">
+                    <button onclick="app.printCertificate()" class="w-full sm:w-auto px-4 py-2 h-10 bg-agile-blue text-white rounded-lg font-bold hover:bg-blue-700 transition shadow flex items-center justify-center gap-2 whitespace-nowrap">
                         <i class="fas fa-print"></i> Print
                     </button>
                 </div>
@@ -789,6 +788,7 @@
                 } else {
                     failBlock.classList.add('hidden');
                     successBlock.classList.remove('hidden');
+                    if (window.__agilePivotGa4) window.__agilePivotGa4.progress('sprint_1_mvp', 1);
                     
                     let dynamicHTML = '';
                     
@@ -830,6 +830,10 @@
                     this.updateFeedback(`<span class="text-orange-600 font-bold"><i class="fas fa-exclamation-triangle"></i> Launch Failed! You missed core features needed for a functioning product.</span>`);
                 } else {
                     document.getElementById('student-name-gate-box').classList.remove('hidden');
+                    if (window.__agilePivotGa4) {
+                        window.__agilePivotGa4.progress('sprint_2_release', 3);
+                        window.__agilePivotGa4.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+                    }
                     if (this.state.decision === 'pivot') {
                         document.getElementById('outcome-pivot').classList.remove('hidden');
                     } else {
@@ -1021,6 +1025,7 @@
             }
             
             this.renderBacklog(2);
+            if (window.__agilePivotGa4) window.__agilePivotGa4.progress('strategy_decision', 2);
             this.unlockPhase(5);
         },
 
@@ -1156,6 +1161,10 @@
                 link.download = 'CBIS13_Certificate.png';
                 link.href = canvas.toDataURL('image/png');
                 link.click();
+                if (window.__agilePivotGa4) {
+                    window.__agilePivotGa4.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+                    window.__agilePivotGa4.certificateDownload({ levelNumber: 3 });
+                }
                 
                 this.updateFeedback("<strong>Success:</strong> PNG downloaded! Check your computer's downloads folder.");
                 
@@ -1167,8 +1176,25 @@
                 console.error("Error generating image:", err);
                 this.updateFeedback("<span class='text-red-600'><i class='fas fa-exclamation-triangle'></i> Error generating PNG. Please try using the Print button instead.</span>");
             });
+        },
+
+        printCertificate() {
+            if (window.__agilePivotGa4) {
+                window.__agilePivotGa4.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+                window.__agilePivotGa4.certificateDownload({ levelNumber: 3 });
+            }
+            window.print();
         }
     };
+
+    window.__agilePivotGa4 = window.createLabGa4Tracker
+        ? window.createLabGa4Tracker({
+            courseName: 'CBIS 13',
+            labName: 'Agile Pivot Simulator',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_cbis13_agile_pivot'
+        })
+        : null;
 
     // Initialize on load
     window.onload = () => {

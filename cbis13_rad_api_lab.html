@@ -17,7 +17,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Caveat:wght@700&display=swap" rel="stylesheet" crossorigin="anonymous">
 
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
 
     <style>
@@ -434,6 +433,19 @@
             const [isDragOver, setIsDragOver] = useState(false);
             const messagesEndRef = useRef(null);
             const prevMessageCountRef = useRef(INITIAL_JAD_MESSAGES.length);
+            const ga4TrackerRef = useRef(null);
+            const ga4MilestonesRef = useRef(new Set());
+
+            useEffect(() => {
+                if (!ga4TrackerRef.current && window.createLabGa4Tracker) {
+                    ga4TrackerRef.current = window.createLabGa4Tracker({
+                        courseName: 'CBIS 13',
+                        labName: 'RAD Prototype & API Builder',
+                        labMode: 'standard',
+                        completeStorageKey: 'ga4_lab_complete_v1_cbis13_rad_api'
+                    });
+                }
+            }, []);
 
             useEffect(() => {
                 if (messagesEndRef.current) {
@@ -501,6 +513,20 @@
                         setTimeout(() => {
                             setJadMessages(prev => [...prev, ...newMessages.map((m, i) => ({...m, id: Date.now() + i}))]);
                         }, 800);
+                    }
+
+                    const tracker = ga4TrackerRef.current;
+                    if (tracker) {
+                        const markMilestone = (key) => {
+                            if (!ga4MilestonesRef.current.has(key)) {
+                                ga4MilestonesRef.current.add(key);
+                                tracker.progress(key, ga4MilestonesRef.current.size);
+                            }
+                        };
+                        if (hasMapUI && hasMapsAPI) markMilestone('map_api_connected');
+                        if (hasPaymentUI && hasStripeAPI) markMilestone('payment_api_connected');
+                        if (hasSearchUI && hasCustomAPI) markMilestone('search_api_connected');
+                        if (hasSmsUI && hasTwilioAPI) markMilestone('sms_api_connected');
                     }
                 };
 
@@ -588,6 +614,16 @@
             };
 
             const finalizeLab = () => {
+                if (ga4TrackerRef.current) {
+                    const earned = canvasItems.length + selectedAPIs.length;
+                    const maxPoints = UI_COMPONENTS.length + API_SERVICES.length;
+                    ga4TrackerRef.current.progress('prototype_finalized', 5);
+                    ga4TrackerRef.current.complete({
+                        earned: earned,
+                        maxPoints: maxPoints,
+                        levelNumber: 5
+                    });
+                }
                 setEndTime(new Date());
                 setShowConfirmModal(false);
                 setStep('certificate');
@@ -610,6 +646,9 @@
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
+                    if (ga4TrackerRef.current) {
+                        ga4TrackerRef.current.certificateDownload({ levelNumber: 5 });
+                    }
                 } catch (err) {
                     console.error("Failed to generate PNG image", err);
                 } finally {

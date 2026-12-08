@@ -289,7 +289,6 @@
         }
     </style>
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
 </head>
 <body>
@@ -477,12 +476,37 @@
             isDragging = false;
         }
 
+        const ga4ExploredQuadrants = new Set();
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'Sandbox',
+                labName: 'Atan vs Atan2 Explorer',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_atan2_explorer'
+            })
+            : null;
+
+        function trackQuadrantExploration() {
+            if (!ga4Tracker) return;
+            const mathX = Math.cos(angle);
+            const mathY = -Math.sin(angle);
+            const q = mathX >= 0 ? (mathY >= 0 ? 1 : 4) : (mathY >= 0 ? 2 : 3);
+            if (!ga4ExploredQuadrants.has(q)) {
+                ga4ExploredQuadrants.add(q);
+                ga4Tracker.progress('quad_' + q, ga4ExploredQuadrants.size);
+                if (ga4ExploredQuadrants.size >= 4) {
+                    ga4Tracker.complete({ earned: 4, maxPoints: 4, levelNumber: 4 });
+                }
+            }
+        }
+
         function updateAngle(pos) {
             const dx = pos.x - centerX;
             const dy = pos.y - centerY;
             angle = Math.atan2(dy, dx);
             draw();
             updateStats();
+            trackQuadrantExploration();
         }
 
         // Mouse Events
@@ -503,11 +527,13 @@
                 angle -= step;
                 draw();
                 updateStats();
+                trackQuadrantExploration();
             } else if (evt.key === 'ArrowRight' || evt.key === 'ArrowDown') {
                 evt.preventDefault();
                 angle += step;
                 draw();
                 updateStats();
+                trackQuadrantExploration();
             }
         });
 

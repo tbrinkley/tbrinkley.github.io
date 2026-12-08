@@ -8,7 +8,6 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
   <style>
     :root {
@@ -1708,6 +1707,15 @@
         : "Complete Simulation & Proceed to Certification →";
     }
 
+    const ga4Tracker = window.createLabGa4Tracker
+      ? window.createLabGa4Tracker({
+          courseName: 'CBIS 15',
+          labName: 'Physical & Hardware Security Lab',
+          labMode: 'standard',
+          completeStorageKey: 'ga4_lab_complete_v1_cbis15_physical_security'
+        })
+      : null;
+
     function handleChoice(opt, selectedCard) {
       document.querySelectorAll(".choice-card").forEach(c => c.classList.add("disabled"));
       selectedCard.classList.add("chosen");
@@ -1718,6 +1726,11 @@
       labState.compliance = clamp(labState.compliance + opt.dComp, 0, 100);
       labState.history.push(opt.title);
       updateHUD();
+
+      if (ga4Tracker) {
+        const completedPhase = labState.currentPhase + 1;
+        ga4Tracker.progress('phase_' + completedPhase, completedPhase);
+      }
 
       document.getElementById("debrief-tech").textContent = opt.tech;
       document.getElementById("debrief-human").textContent = opt.human;
@@ -1732,6 +1745,9 @@
       } else {
         labState.completed = true;
         const avg = Math.round((labState.security + labState.morale + labState.compliance) / 3);
+        if (ga4Tracker) {
+          ga4Tracker.complete({ scorePercent: avg, levelNumber: 4 });
+        }
         document.getElementById("final-summary-text").textContent =
           `Sector: ${labState.chosenIndustry.name} | Remaining Budget: $${labState.budget.toLocaleString()} | Security: ${labState.security}% | Staff Morale: ${labState.morale}% | Compliance: ${labState.compliance}% (Composite Leadership Score: ${avg}%).`;
         showScreen("screen-cert");
@@ -1789,6 +1805,9 @@
         link.download = `CBIS15_Ch15_Certificate_${first}_${last}.png`;
         link.href = canvas.toDataURL("image/png");
         link.click();
+        if (ga4Tracker) {
+          ga4Tracker.certificateDownload({ levelNumber: 4 });
+        }
       } finally {
         nameEl.classList.remove("export-safe");
       }

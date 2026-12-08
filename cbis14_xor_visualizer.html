@@ -8,7 +8,6 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 15 6-8 6 8'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap');
@@ -178,6 +177,26 @@
     const val2 = "01110000"; // 112
     const res  = "00110010"; // 50
 
+    const ga4HoveredCols = new Set();
+    const ga4Milestones = new Set();
+    const ga4Tracker = window.createLabGa4Tracker
+        ? window.createLabGa4Tracker({
+            courseName: 'CBIS 14',
+            labName: 'XOR Bitwise Visualizer',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_cbis14_xor'
+        })
+        : null;
+
+    function recordXorMilestone(key) {
+        if (!ga4Tracker || ga4Milestones.has(key)) return;
+        ga4Milestones.add(key);
+        ga4Tracker.progress(key, ga4Milestones.size);
+        if (ga4Milestones.size >= 3) {
+            ga4Tracker.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+        }
+    }
+
     const row1Container = document.getElementById('row1');
     const row2Container = document.getElementById('row2');
     const row3Container = document.getElementById('row3');
@@ -193,6 +212,7 @@
             el.className = 'bit-col flex flex-col items-center cursor-crosshair';
             el.addEventListener('mouseenter', () => highlightCol(i, true));
             el.addEventListener('mouseleave', () => highlightCol(i, false));
+            el.addEventListener('click', () => highlightCol(i, true));
         });
 
         // Bit Box 1
@@ -220,6 +240,9 @@
         ];
         
         if (isHovering) {
+            ga4HoveredCols.add(index);
+            if (ga4HoveredCols.size >= 1) recordXorMilestone('bits_started');
+            if (ga4HoveredCols.size >= 8) recordXorMilestone('bits_all');
             boxes.forEach(box => {
                 box.style.transform = 'scale(1.1)';
                 box.style.zIndex = '20';
@@ -257,6 +280,7 @@
             btnGuide.classList.add('text-slate-400', 'border-transparent');
             btnGuide.classList.remove('text-sky-400', 'border-sky-400');
         } else {
+            recordXorMilestone('guide_viewed');
             guideTab.classList.remove('hidden');
             guideTab.classList.add('block');
             calcTab.classList.remove('block');

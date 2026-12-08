@@ -150,7 +150,6 @@
         }
     </style>
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
@@ -687,6 +686,15 @@
         /*************************************************************************
          * 5. DIRECTIONAL PORT FEEDBACK LOGIC (UP / DOWN ON PORTS LIST)
          *************************************************************************/
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'CBIS 15',
+                labName: 'Network Ports & Switch Lab',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_cbis15_network_ports'
+            })
+            : null;
+
         function evaluateMatchAttempt(serviceId, targetPortId) {
             if (matchedPortIds.has(targetPortId)) return;
 
@@ -708,6 +716,21 @@
                 renderServicePool();
                 renderSwitchPorts();
                 updateProgressUI();
+
+                if (ga4Tracker) {
+                    const matched = matchedPortIds.size;
+                    if (matched >= 5) ga4Tracker.progress('ports_5', 1);
+                    if (matched >= 10) ga4Tracker.progress('ports_10', 2);
+                    if (matched >= 15) ga4Tracker.progress('ports_15', 3);
+                    if (matched === PORTS_DATA.length) {
+                        ga4Tracker.progress('ports_all', 4);
+                        ga4Tracker.complete({
+                            earned: matched,
+                            maxPoints: PORTS_DATA.length,
+                            levelNumber: 4
+                        });
+                    }
+                }
 
                 // Check if all 19 are complete
                 if (matchedPortIds.size === PORTS_DATA.length) {
@@ -928,6 +951,14 @@
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
+                if (ga4Tracker) {
+                    ga4Tracker.complete({
+                        earned: PORTS_DATA.length,
+                        maxPoints: PORTS_DATA.length,
+                        levelNumber: 4
+                    });
+                    ga4Tracker.certificateDownload({ levelNumber: 4 });
+                }
             } catch (err) {
                 console.error('Certificate export error:', err);
             } finally {

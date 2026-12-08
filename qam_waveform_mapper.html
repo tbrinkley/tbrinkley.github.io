@@ -16,7 +16,6 @@
   <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
 </head>
 <body class="bg-slate-100">
@@ -94,6 +93,19 @@
       const txIdRef = useRef(0);
       const animationTimeRef = useRef(0);
       const animationRef = useRef(null);
+      const ga4TrackerRef = useRef(null);
+      const ga4ModesRef = useRef(new Set());
+
+      useEffect(() => {
+        if (!ga4TrackerRef.current && window.createLabGa4Tracker) {
+          ga4TrackerRef.current = window.createLabGa4Tracker({
+            courseName: 'CBIS 15',
+            labName: 'QAM Waveform Mapper',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_cbis15_qam_waveform'
+          });
+        }
+      }, []);
 
       const initAudio = () => {
         if (!audioCtxRef.current) {
@@ -180,6 +192,17 @@
         setIsPlaying(true);
         isTransmittingRef.current = true;
         setTxMode(mode);
+
+        if (ga4TrackerRef.current) {
+          const modeKey = 'mode_' + String(mode).toLowerCase();
+          if (!ga4ModesRef.current.has(modeKey)) {
+            ga4ModesRef.current.add(modeKey);
+            ga4TrackerRef.current.progress(modeKey, ga4ModesRef.current.size);
+          }
+          if (ga4ModesRef.current.size >= 3) {
+            ga4TrackerRef.current.complete({ earned: 3, maxPoints: 3, levelNumber: 3 });
+          }
+        }
         
         let symbols = [];
         let speedMs = 1500;

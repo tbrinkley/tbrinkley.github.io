@@ -16,7 +16,6 @@
   <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <!-- Google Analytics 4 (EDDI) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
   <script src="js/analytics.js"></script>
 </head>
 <body class="bg-slate-100">
@@ -320,6 +319,25 @@
 
       const animationRef = useRef(null);
       const transmitTimeoutRef = useRef(null);
+      const ga4TrackerRef = useRef(null);
+
+      useEffect(() => {
+        if (!ga4TrackerRef.current && window.createLabGa4Tracker) {
+          ga4TrackerRef.current = window.createLabGa4Tracker({
+            courseName: 'CBIS 15',
+            labName: 'QAM Communications Simulator',
+            labMode: 'standard',
+            completeStorageKey: 'ga4_lab_complete_v1_cbis15_qam_comms'
+          });
+        }
+      }, []);
+
+      const getQamNormalizedScoreArgs = () => {
+        const n = gameSymbols.length;
+        const maxPoints = n > 0 ? (100 * n + 10 * n * (n - 1)) : 100;
+        const earned = n > 0 && finalScore > 0 ? finalScore : maxPoints;
+        return { earned, maxPoints, levelNumber: 5 };
+      };
 
       const formatElapsedTime = () => {
         const totalSeconds = Math.max(1, Math.floor((Date.now() - startTimeRef.current) / 1000));
@@ -343,6 +361,7 @@
         const allCorrect = quiz.q1 === '900' && quiz.q2 === '58' && quiz.q3 === 'HOPPING';
         if (allTouched && allCorrect) {
           setIsSyncUnlocked(true);
+          if (ga4TrackerRef.current) ga4TrackerRef.current.progress('lab1_freq', 1);
         }
       };
 
@@ -495,6 +514,7 @@
               setFinalScore(newScore);
               setGameActive(false);
               setIsMathUnlocked(true);
+              if (ga4TrackerRef.current) ga4TrackerRef.current.progress('lab4_qam', 4);
               silenceAudio();
             }, 800);
           }
@@ -839,7 +859,11 @@
             if (diff < 2) localLock = Math.min(100, localLock + 1.5);
             else localLock = Math.max(0, localLock - 2);
 
-            if (localLock >= 100 && !localLocked) { localLocked = true; setIsPhaseLocked(true); }
+            if (localLock >= 100 && !localLocked) {
+              localLocked = true;
+              setIsPhaseLocked(true);
+              if (ga4TrackerRef.current) ga4TrackerRef.current.progress('lab2_sync', 2);
+            }
             else if (localLock < 100 && localLocked) { localLocked = false; setIsPhaseLocked(false); }
             setLockProgress(localLock);
 
@@ -1752,7 +1776,7 @@
                   </div>
 
                   <div className="mt-6 sm:mt-8 flex justify-end">
-                    <button onClick={() => { setIsUnlocked(true); setActiveTab('QAM'); }} className="w-full sm:w-auto bg-purple-600 text-white px-8 py-3 rounded-lg font-black tracking-widest shadow-lg hover:bg-purple-700 transition-colors">ENTER TRANSMITTER &rarr;</button>
+                    <button onClick={() => { if (ga4TrackerRef.current) ga4TrackerRef.current.progress('lab3_waves', 3); setIsUnlocked(true); setActiveTab('QAM'); }} className="w-full sm:w-auto bg-purple-600 text-white px-8 py-3 rounded-lg font-black tracking-widest shadow-lg hover:bg-purple-700 transition-colors">ENTER TRANSMITTER &rarr;</button>
                   </div>
                 </div>
 
@@ -2245,7 +2269,7 @@
                         </div>
                       </div>
 
-                      <button onClick={() => { setActiveTab('CLAIM'); silenceAudio(); }} className="mt-auto bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-lg shadow-md flex items-center justify-center">
+                      <button onClick={() => { if (ga4TrackerRef.current) { ga4TrackerRef.current.progress('lab5_math', 5); ga4TrackerRef.current.complete(getQamNormalizedScoreArgs()); } setActiveTab('CLAIM'); silenceAudio(); }} className="mt-auto bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-lg shadow-md flex items-center justify-center">
                         <FileSignature className="w-5 h-5 mr-2 flex-shrink-0" /> Proceed to Certification
                       </button>
                     </div>
@@ -2364,6 +2388,10 @@
                       if (studentName.trim().length > 0) {
                         setElapsedTimeStr(formatElapsedTime());
                         setCertUnlocked(true);
+                        if (ga4TrackerRef.current) {
+                          ga4TrackerRef.current.complete(getQamNormalizedScoreArgs());
+                          ga4TrackerRef.current.certificateDownload({ levelNumber: 5 });
+                        }
                         setActiveTab('CERT');
                       }
                     }}

@@ -7,7 +7,6 @@
     <meta name="description" content="Interactive CBIS 14 digital logic gate circuit simulator for Barstow Community College featuring draggable AND, OR, NOT, and XOR gates, live toggle switches, bezier wiring, and signal propagation.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2'%3E%3Cpath d='M6 5v14h6a7 7 0 0 0 0-14H6z' fill='%233b82f6' fill-opacity='0.25'/%3E%3Cline x1='2' y1='8' x2='6' y2='8'/%3E%3Cline x1='2' y1='16' x2='6' y2='16'/%3E%3Cline x1='19' y1='12' x2='22' y2='12'/%3E%3C/svg%3E">
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         :root {
@@ -244,6 +243,16 @@
         let components = [];
         let wires = [];
         let nextId = 1;
+        const ga4UsedGateTypes = new Set();
+        const ga4Milestones = new Set();
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'CBIS 14',
+                labName: 'Logic Gate Simulator',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_cbis14_logic_gate'
+            })
+            : null;
         
         // Interaction State
         let isDragging = false;
@@ -360,12 +369,31 @@
 
         // --- Core Loop ---
 
+        function checkLogicGateGa4Milestones() {
+            if (!ga4Tracker) return;
+            const mark = (key) => {
+                if (!ga4Milestones.has(key)) {
+                    ga4Milestones.add(key);
+                    ga4Tracker.progress(key, ga4Milestones.size);
+                }
+            };
+            const outputPowered = components.some(c => c.type === 'OUTPUT' && c.state);
+            if (ga4UsedGateTypes.size >= 1) mark('gate_placed');
+            if (wires.length >= 1) mark('wire_connected');
+            if (outputPowered) mark('output_powered');
+            if (ga4UsedGateTypes.size >= 2 && outputPowered) mark('multi_gate_explored');
+            if (ga4Milestones.size >= 4) {
+                ga4Tracker.complete({ earned: 4, maxPoints: 4, levelNumber: 4 });
+            }
+        }
+
         function updateLogic() {
             // Iterative propagation scaled to circuit depth so multi-stage circuits settle
             const passes = Math.min(32, Math.max(4, components.length + 1));
             for (let i = 0; i < passes; i++) {
                 components.forEach(c => c.evaluate());
             }
+            checkLogicGateGa4Milestones();
         }
 
         function draw() {
@@ -579,6 +607,9 @@
             const snappedY = Math.max(20, Math.round(y / GRID_SIZE) * GRID_SIZE);
             const comp = new Component(type, snappedX, snappedY);
             components.push(comp);
+            if (['AND', 'OR', 'NOT', 'XOR'].includes(type)) {
+                ga4UsedGateTypes.add(type);
+            }
             selectedComponentId = comp.id;
             updateLogic();
             draw();

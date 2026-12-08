@@ -8,7 +8,6 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230284c7'%3E%3Ctext x='12' y='18' text-anchor='middle' font-size='18' font-family='sans-serif' font-weight='bold'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Analytics 4 (EDDI) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-73MT2SKH8F"></script>
     <script src="js/analytics.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Comic+Neue:wght@700&family=Pinyon+Script&display=swap');
@@ -531,7 +530,23 @@
             }
         }
 
+        const ga4Tracker = window.createLabGa4Tracker
+            ? window.createLabGa4Tracker({
+                courseName: 'Sandbox',
+                labName: 'CVC Word Lab',
+                labMode: 'standard',
+                completeStorageKey: 'ga4_lab_complete_v1_cvc_word_lab'
+            })
+            : null;
+
         function handleSuccess(word) {
+            const levelNum = levels[currentLevelIndex] && levels[currentLevelIndex].id ? levels[currentLevelIndex].id : (currentLevelIndex + 1);
+            if (ga4Tracker) {
+                ga4Tracker.progress('word_' + levelNum, levelNum);
+                if (levelNum >= 5) {
+                    ga4Tracker.complete({ earned: 5, maxPoints: 5, levelNumber: 5 });
+                }
+            }
             const tiles = document.querySelectorAll('.tile');
             tiles.forEach(t => t.style.pointerEvents = 'none');
 
@@ -585,6 +600,10 @@
             document.getElementById('cert-date-display').textContent = new Date().toLocaleDateString();
             
             fireConfetti();
+            if (ga4Tracker) {
+                ga4Tracker.complete({ earned: 5, maxPoints: 5, levelNumber: 5 });
+                ga4Tracker.certificateDownload({ levelNumber: 5 });
+            }
             
             // Email Logic (Simulation/Mailto)
             setTimeout(() => {
